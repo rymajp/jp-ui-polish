@@ -1090,7 +1090,7 @@
 
   const result = {
     tool: 'jp-ui-audit',
-    version: '1.1.0',
+    version: '1.1.0', // リリースのタグ（v1.1.0）と CHANGELOG.md の版と同じ番号にする
     url: location.href,
     viewport: { width: VW, height: VH, dpr: window.devicePixelRatio || 1, mode: IS_SP ? 'sp' : IS_PC ? 'pc' : 'tablet' },
     pageType,
