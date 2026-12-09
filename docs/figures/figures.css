@@ -1,0 +1,146 @@
+/* README 用の図（docs/images/*.png）を組むための共通スタイル。
+   撮影方法は docs/figures/README.md を参照。 */
+
+:root {
+  --bg: #eeeae3;
+  --paper: #faf8f4;
+  --ink: #221d19;
+  --ink-2: #4a423b;
+  --muted: #6e655c;
+  --line: #d8d1c6;
+  --line-strong: #b9b0a4;
+  --issue: #9b4f2c;       /* Before の印（くすんだ焙煎ブラウン） */
+  --issue-soft: rgb(155 79 44 / 0.10);
+  --fix: #3f5f52;         /* After の印（くすんだ深緑） */
+  --fix-soft: rgb(63 95 82 / 0.10);
+  --before-dot: #8f857b;
+  --after-dot: #8a5029;
+  --serif: "Noto Serif JP", "Yu Mincho", serif;
+  --sans: "Noto Sans JP", "Yu Gothic", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  text-autospace: normal;
+  scrollbar-width: none; /* 撮影時にスクロールバーを写さない */
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.fig {
+  padding: 40px 48px 36px;
+}
+
+.fig-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.fig-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-feature-settings: "palt" 1;
+}
+
+.fig-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.fig-note {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+/* 番号つきの印 */
+.pin {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pin--issue { background: var(--issue); }
+.pin--fix { background: var(--fix); }
+
+/* iframe の上に重ねる印と枠 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mark-box {
+  position: absolute;
+  border: 2px solid var(--issue);
+  border-radius: 3px;
+  background: var(--issue-soft);
+}
+
+.mark-box--fix {
+  border-color: var(--fix);
+  background: var(--fix-soft);
+}
+
+.mark-pin {
+  position: absolute;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+
+/* 凡例 */
+.legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.legend li:first-child { border-top: 0; }
+
+.legend .pin {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  font-size: 12px;
+}
+
+.legend b {
+  font-weight: 700;
+}

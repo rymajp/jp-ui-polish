@@ -1,0 +1,43 @@
+{
+  "description": "jp-ui-audit.js の回帰テスト。mustDetect は必ず検出されるべき指摘ID、maxErrors は要修正（error）の上限、minTotal / maxTotal は総合スコアの範囲。",
+  "cases": [
+    {
+      "fixture": "fixtures/problems.html",
+      "width": 1280,
+      "maxTotal": 75,
+      "minTemplateSignals": 5,
+      "mustDetect": [
+        "equal-grid-repeat", "icon-boxes", "dot-pill", "float-card",
+        "heading-line-height", "body-line-height", "tiny-ja", "negative-tracking", "measure-long", "no-ja-font",
+        "contrast", "img-alt", "zoom-disabled", "no-accessible-name", "focus-hidden", "text-spacing",
+        "centered-heads", "eyebrow-labels", "no-ink-surface", "fv-media-small", "thin-footer", "photo-radius", "gradient-text",
+        "filled-cta-fv", "tel-not-linked",
+        "no-label", "paste-blocked", "autocomplete", "input-border-contrast", "number-type-misuse", "split-input", "nonstandard-autocomplete", "autocomplete-off", "required-attr",
+        "no-privacy-link", "no-entity", "superlative-claims", "vague-link"
+      ]
+    },
+    {
+      "fixture": "fixtures/problems.html",
+      "width": 375,
+      "mobile": true,
+      "maxTotal": 75,
+      "mustDetect": ["orphan-heading", "target-24", "ios-zoom", "contrast", "no-label"]
+    },
+    {
+      "fixture": "fixtures/clean.html",
+      "width": 1280,
+      "minTotal": 90,
+      "maxErrors": 0,
+      "maxTemplateSignals": 0,
+      "mustNotDetect": ["no-ja-font", "contrast", "focus-hidden", "autocomplete", "no-label", "target-24", "equal-grid-repeat", "icon-boxes"]
+    },
+    {
+      "fixture": "fixtures/clean.html",
+      "width": 375,
+      "mobile": true,
+      "minTotal": 90,
+      "maxErrors": 0,
+      "mustNotDetect": ["horizontal-overflow", "orphan-heading", "contrast", "target-24", "cls"]
+    }
+  ]
+}

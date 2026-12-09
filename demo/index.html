@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jp-ui-polish Demo｜白樺ロースタリー Before / After 比較</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+  <style>
+    :root {
+      --bg: #ebebe8;
+      --panel: #ffffff;
+      --text: #1f2321;
+      --text-sub: #5c605d;
+      --border: #d6d6d1;
+      --border-strong: #b4b4ae;
+      --active: #1f2321;
+      --on-active: #ffffff;
+      --toolbar-h: 3.5rem;
+      --font: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, Meiryo, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    button { font: inherit; color: inherit; }
+
+    /* ---------- ツールバー ---------- */
+    .toolbar {
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1.25rem;
+      min-height: var(--toolbar-h);
+      padding: 0.5rem 1rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.625rem;
+      margin-inline-end: auto;
+      white-space: nowrap;
+    }
+
+    .brand__name {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand__sub {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    .control {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .control__label {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f4f4f2;
+    }
+
+    .seg button {
+      min-height: 2rem;
+      padding: 0.25rem 0.75rem;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      font-size: 0.8125rem;
+      font-feature-settings: "palt" 1;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .seg button:hover { background: #e7e7e3; }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--active);
+      color: var(--on-active);
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      min-height: 2rem;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .check input { accent-color: var(--active); margin: 0; }
+
+    .check.is-disabled { color: var(--text-sub); cursor: not-allowed; }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.25rem;
+      padding: 0.25rem 0.875rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--panel);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-feature-settings: "palt" 1;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      color: var(--text);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--text); }
+
+    .btn--primary {
+      border-color: var(--active);
+      background: var(--active);
+      color: var(--on-active);
+    }
+
+    .btn--primary:hover { background: #000; }
+
+    .link {
+      font-size: 0.8125rem;
+      color: var(--text-sub);
+      text-underline-offset: 0.2em;
+      white-space: nowrap;
+    }
+
+    .link:hover { color: var(--text); }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* ---------- ステージ ---------- */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 1.25rem;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .pane[hidden] { display: none; }
+
+    .pane__label {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      height: 1.5rem;
+      font-size: 0.8125rem;
+      white-space: nowrap;
+    }
+
+    .pane__tag {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .pane__desc { color: var(--text-sub); }
+
+    .viewport {
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+    }
+
+    .stage.is-sp .viewport {
+      border: 8px solid #2a2d2b;
+      border-radius: 28px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+
+    .viewport iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border: 0;
+      background: #fff;
+      transform-origin: 0 0;
+    }
+
+    .scale-note {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- レポート（ドロワー） ---------- */
+    .report {
+      width: min(52rem, 100%);
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: 0;
+      border-left: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    .report::backdrop { background: rgb(20 22 21 / 0.35); }
+
+    .report__head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .report__title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      font-feature-settings: "palt" 1;
+      letter-spacing: 0.04em;
+    }
+
+    .report__body {
+      padding: 1.5rem 1.5rem 4rem;
+      font-size: 0.9375rem;
+      line-height: 1.85;
+    }
+
+    .report__body > p,
+    .report__body li {
+      max-width: 42em;
+    }
+
+    .report__body h3 {
+      margin: 2.75rem 0 1rem;
+      padding-block-start: 1rem;
+      border-top: 1px solid var(--text);
+      font-size: 1.0625rem;
+      line-height: 1.5;
+      font-feature-settings: "palt" 1;
+      letter-spacing: 0.03em;
+    }
+
+    .report__body h3:first-of-type { margin-block-start: 1.5rem; }
+
+    .report__body h4 {
+      margin: 1.75rem 0 0.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.55;
+      font-feature-settings: "palt" 1;
+    }
+
+    .report__body ul { margin: 0.5rem 0 0; padding-inline-start: 1.25em; }
+
+    .report__body li + li { margin-top: 0.375rem; }
+
+    .report__body code {
+      padding: 0.0625rem 0.3125rem;
+      border-radius: 3px;
+      background: #f1f1ee;
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: 0.8125rem;
+      overflow-wrap: anywhere;
+    }
+
+    .lede {
+      color: var(--text-sub);
+      font-size: 0.875rem;
+    }
+
+    .table-wrap {
+      margin-top: 0.75rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .report table {
+      width: 100%;
+      min-width: 40rem;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      line-height: 1.7;
+    }
+
+    .report th,
+    .report td {
+      padding: 0.625rem 0.75rem 0.625rem 0;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .report thead th {
+      border-top: 1px solid var(--text);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .report td.num { font-variant-numeric: tabular-nums; color: var(--text-sub); }
+
+    /* 列幅: 1列目のラベルが細切れに改行されないよう固定幅を持たせ、残りを本文列に配分する */
+    .report table.table-verdict,
+    .report table.table-copy { table-layout: fixed; }
+
+    .table-verdict th:nth-child(1),
+    .table-verdict td:nth-child(1) { width: 9.75rem; white-space: nowrap; }
+
+    .table-verdict th:nth-child(2),
+    .table-verdict td:nth-child(2) { width: 5.25rem; }
+
+    .report table.table-copy { min-width: 46rem; }
+
+    .table-copy th:nth-child(1),
+    .table-copy td:nth-child(1) { width: 2rem; }
+
+    .table-copy th:nth-child(2),
+    .table-copy td:nth-child(2) { width: 8.5rem; }
+
+    .table-copy th:nth-child(3),
+    .table-copy td:nth-child(3) { width: 24%; }
+
+    .table-copy th:nth-child(5),
+    .table-copy td:nth-child(5) { width: 26%; }
+
+    .verdict {
+      display: inline-block;
+      padding: 0 0.375rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .verdict--ng { border-color: #8a3b2c; color: #8a3b2c; }
+
+    .suggest { font-weight: 500; }
+
+    .checklist { list-style: none; padding-inline-start: 0 !important; }
+
+    .checklist li { position: relative; padding-inline-start: 1.5em; }
+
+    .checklist li::before {
+      content: "済";
+      position: absolute;
+      left: 0;
+      top: 0.25em;
+      font-size: 0.6875rem;
+      line-height: 1.4;
+      padding: 0 0.125rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      color: var(--text-sub);
+    }
+
+    /* ---------- 狭い画面 ---------- */
+    @media (max-width: 1680px) {
+      .brand__sub { display: none; }
+    }
+
+    @media (max-width: 767px) {
+      body { overflow: auto; height: auto; }
+      .toolbar { gap: 0.5rem 0.75rem; }
+      .brand { width: 100%; }
+      .actions { flex-wrap: wrap; }
+      .pane__label { flex-wrap: wrap; height: auto; }
+      .stage { overflow: visible; }
+      .report__head, .report__body { padding-inline: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="toolbar">
+    <div class="brand">
+      <span class="brand__name">jp-ui-polish Demo</span>
+      <span class="brand__sub">白樺ロースタリー（架空の法人向けコーヒー焙煎サービス）で見る Before / After</span>
+    </div>
+
+    <div class="control" role="group" aria-label="表示モード">
+      <span class="control__label">表示</span>
+      <div class="seg" data-group="mode">
+        <button type="button" data-value="compare" aria-pressed="true">並べて比較</button>
+        <button type="button" data-value="before" aria-pressed="false">Before</button>
+        <button type="button" data-value="after" aria-pressed="false">After</button>
+      </div>
+    </div>
+
+    <div class="control" role="group" aria-label="デバイス幅">
+      <span class="control__label">幅</span>
+      <div class="seg" data-group="device">
+        <button type="button" data-value="pc" aria-pressed="true">PC (1280px)</button>
+        <button type="button" data-value="sp" aria-pressed="false">スマホ (375px)</button>
+      </div>
+    </div>
+
+    <label class="check" id="sync-label" title="同じセクションの位置どうしで、左右のスクロールを合わせます">
+      <input type="checkbox" id="sync" checked>
+      スクロール連動
+    </label>
+
+    <div class="actions">
+      <button type="button" class="btn btn--primary" id="open-report" aria-haspopup="dialog">仕上げレポート・コピー提案</button>
+      <a class="link" href="./before/index.html" target="_blank" rel="noopener">Before を単体で開く</a>
+      <a class="link" href="./after/index.html" target="_blank" rel="noopener">After を単体で開く</a>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="pane" id="pane-before" aria-label="Before">
+      <div class="pane__label">
+        <span class="pane__tag">Before</span>
+        <span class="pane__desc">スキルなし（最新AIの出力のまま）</span>
+        <span class="scale-note" data-scale></span>
+      </div>
+      <div class="viewport">
+        <iframe src="./before/index.html" title="Before: スキルなしで最新AIが生成したページ" loading="eager"></iframe>
+      </div>
+    </section>
+    <section class="pane" id="pane-after" aria-label="After">
+      <div class="pane__label">
+        <span class="pane__tag">After</span>
+        <span class="pane__desc">jp-ui-polish 適用後</span>
+        <span class="scale-note" data-scale></span>
+      </div>
+      <div class="viewport">
+        <iframe src="./after/index.html" title="After: jp-ui-polish 適用後のページ" loading="eager"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="report" id="report" aria-labelledby="report-title">
+    <div class="report__head">
+      <h2 class="report__title" id="report-title">仕上げレポート・コピー改善提案</h2>
+      <button type="button" class="btn" id="close-report">閉じる</button>
+    </div>
+    <div class="report__body">
+      <p class="lede">対象は <code>demo/before/</code>（スキルを見せずに最新のAIが普段どおり生成したLP）、仕上げ後が <code>demo/after/</code> です。写真3枚と文言は同じまま、<code>skills/jp-ui-polish/SKILL.md</code> の最終出力テンプレートに沿って記載しています。文言はコード上で変えず、改善案は「4. コピー改善提案」にまとめました。</p>
+
+      <h3>1. 診断サマリー</h3>
+      <ul>
+        <li>対象: 白樺ロースタリー LP（<code>demo/before/index.html</code>・<code>styles.css</code>）／推定業種: 法人向け業務用コーヒー焙煎・導入サービス（専門サービスの紹介サイトと BtoB LP の中間。料金・導入事例・FAQ・会社概要を持つため、スキルの第1・第2優先の両方の観点で見た）</li>
+        <li>第一印象: 生成り＋焙煎ブラウン＋深緑の配色、明朝の見出し、写真3枚と、一見モダンで清潔。ただし部品と構造がどのLPにもある型で、日本語の組版が英語基準のまま</li>
+        <li>自動計測（<code>skills/jp-ui-polish/scripts/jp-ui-audit.js</code>、各幅で再読み込みしてから実行。スコアは自動計測の範囲の目安）:</li>
+      </ul>
+      <div class="table-wrap">
+        <table class="table-verdict">
+          <thead>
+            <tr><th scope="col">幅</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">要修正 / 注意</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1440px</td><td>78（B）</td><td>99（A）</td><td>5 / 12 → 0 / 1</td></tr>
+            <tr><td>768px</td><td>81（B）</td><td>99（A）</td><td>4 / 11 → 0 / 2</td></tr>
+            <tr><td>375px</td><td>80（B）</td><td>98（A）</td><td>5 / 9 → 0 / 3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="table-verdict">
+          <thead>
+            <tr><th scope="col">軸（1440px）</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">主な計測値</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>構造・構図</td><td>52</td><td>95</td><td>均等カードの群 3か所 → 0、中央揃えH2 6個 → 0、英字ラベル付きの中央見出し 6 → 0、ファーストビューの写真面積 21% → 86%</td></tr>
+            <tr><td>部品・細部</td><td>59</td><td>100</td><td>箱入りアイコン・イニシャル 7個 → 0、写真の浮き小カード 1 → 0、角丸12px以上の写真 3枚 → 0、発光の影 → 0</td></tr>
+            <tr><td>日本語タイポグラフィ</td><td>67</td><td>100</td><td>見出しの読点・句点の幅 1.02em → 0.54em、12px未満の和文 → 0、注記 13px・87字/行 → 14px・38em</td></tr>
+            <tr><td>改行・レスポンシブ</td><td>90（375px 56）</td><td>100（375px 95）</td><td>375px の見出しの孤立「る。」「に、」「か？」→ 0、禁則・語の分断 → 誤検出1件のみ（下記「基準の例外」）</td></tr>
+            <tr><td>アクセシビリティ</td><td>76</td><td>100</td><td>コントラスト不足 17件（最小 4.34:1）→ 0</td></tr>
+            <tr><td>配色・導線・信頼・性能</td><td>93〜100</td><td>100</td><td>ファーストビューの塗りボタン 2個 → 1個</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>テンプレ兆候（自動判定分）: 1440px で 6項目中4 → 0。目視の判定と合わせた数は下記</li>
+        <li>5軸判定（目視とコードによる判定）:</li>
+      </ul>
+      <div class="table-wrap">
+        <table class="table-verdict">
+          <thead>
+            <tr><th scope="col">軸</th><th scope="col">判定</th><th scope="col">主な指摘箇所</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>構造・構図</td>
+              <td><span class="verdict verdict--ng">要修正</span></td>
+              <td>ヒーローが「左テキスト＋右に角丸24px・大きな影の正方形写真（1440px幅で 512×512px、ファーストビュー面積の約20%）＋写真の隅に浮かせた濃緑の小カード（ROASTED IN KIYOSUMI SHIRAKAWA）」。写真は <code>aspect-ratio: 1 / 1</code> で切り抜かれ、焙煎機の右端（豆の冷却トレー）が見切れている。お悩み・導入シーン・料金・流れ・声・FAQ の6セクションが「中央揃えの英字ラベル＋中央揃えH2＋角丸カード」の同じ型</td>
+            </tr>
+            <tr>
+              <td>配色・トーン</td>
+              <td><span class="verdict verdict--ng">要修正</span></td>
+              <td>背景は <code>#f6f2ea</code>・<code>#ffffff</code>・<code>#efe8dc</code> の明るい3色だけが交互に続き、フッターを除く濃色面は最終CTA（<code>#24302a</code>）の1か所のみ。ヒーローとCTAに <code>radial-gradient</code> のぼかし光が計3つ、締めの一文にマーカー風の <code>linear-gradient</code>、主ボタンに色付きの影（<code>0 8px 20px -8px rgba(176, 96, 44, 0.6)</code>）。ヘッダーに <code>backdrop-filter: blur(14px)</code>。H1 の一部（働く場所の空気）だけが茶色</td>
+            </tr>
+            <tr>
+              <td>アイコン・バッジ・細部</td>
+              <td><span class="verdict verdict--ng">要修正</span></td>
+              <td>ボタン・料金カード・写真・FAQ・声のカードがすべて <code>border-radius: 999px / 24px / 16px</code> の甘い角丸。全ボタンがカプセル型で、塗りボタンが1画面に2個（ヘッダーとヒーロー）。理由の丸ピルタグ3個、事例の黒ピルバッジ3個、料金の飛び出しピル、料金特徴の丸チェックアイコン14個、声の黒丸イニシャル（IT / H / D）と装飾ダブルクォート、FAQ の丸い「Q」5個、流れの <code>&gt;</code> 矢印</td>
+            </tr>
+            <tr>
+              <td>日本語タイポグラフィ</td>
+              <td><span class="verdict verdict--ng">要修正</span></td>
+              <td>palt なし。実測で見出しの読点「、」の幅が 1em のままで、「焙煎したての一杯が、」の後ろに半角分のアキが出る。英字見出し・数字に Inter を使い、和文の明朝と字面が合わない。数値・価格に <code>letter-spacing: -0.02em</code>。文字サイズが 13〜22px に集まり、見出しと本文の中間サイズが多い</td>
+            </tr>
+            <tr>
+              <td>改行・レスポンシブ</td>
+              <td><span class="verdict verdict--ng">要修正</span></td>
+              <td>SP 375px の H1 が「焙煎したての一杯が、／働く場所の空気を変え／る。」の3行で「る。」が1行に孤立。お悩み H2 が「オフィスや店舗のコーヒー／に、／こんなお悩みはありません／か？」と「に、」「か？」だけの行が2つ。選ばれる理由のリードが「…安心がありま／す。」、CTA の H2 が「…味わってみてくだ／さい。」。FAQ の質問は「レン／タル」「くだ／さい。」と語の途中で折れ、丸い「Q」が2行の間に浮く。PC 1440px でも理由・事例のリードが「があります。」「します。」だけの行で終わる</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>モダン系テンプレの兆候: 6項目中6つ（セクション頭の型の反復、角丸カードの均等3カラムが お悩み・料金・声 の3回、丸チェック・丸Q・黒丸イニシャルなどの丸い部品の量産、ヒーローの角丸影付き写真＋浮き小カード、角丸と余白の均一さ、英語基準の日本語組版）</li>
+        <li>ワイヤーフレーム化の兆候: 7項目中3つ（ファーストビューの写真が面積の約20%で四方を余白に囲まれている、塗りのカプセルボタンが全導線に使われている、全写真が同じ角丸24px＋影）。濃色面はCTAの1か所のみで、緩急が弱い</li>
+        <li>表示上の不具合: 事例写真 <code>roastery-office.jpg</code> が <code>loading="lazy"</code> のため、比較ビューアや縮小表示では読み込まれずに白抜きのまま残っていた（実測で <code>complete: false</code>）。比較をフェアにするため、Before は2枚の <code>&lt;img&gt;</code> から <code>loading="lazy"</code> だけを外し、見た目・文言・CSS は元のまま（スクロールせずに3枚とも <code>complete: true</code> を確認）</li>
+        <li>維持したブランド資産: ロゴマーク（深緑 <code>#24302a</code> の角丸マーク）と「白樺ロースタリー / SHIRAKABA ROASTERY」の表記、生成り・焙煎ブラウン・深焙煎の色相、明朝見出し＋ゴシック本文の組み合わせ、写真3点、ページ内リンクのID、全テキスト文言</li>
+      </ul>
+
+      <h3>2. 実施したUI仕上げ</h3>
+      <h4>構造整理（<code>demo/after/index.html</code>）</h4>
+      <ul>
+        <li>ヒーロー: 角丸写真・影・浮き小カード・放射グラデーションを外し、構図Cへ組み替え（下記）。浮き小カードの文言「ROASTED IN KIYOSUMI SHIRAKAWA」は消さず、会社案内の見出し下に12pxの極小ラベルとして移した</li>
+        <li>実績数値: ヒーロー内の小さな実績行（180社以上・24時間以内・96%）を、ヒーロー直下の濃色数値帯へ格上げ。SPでは「ラベル左・数字右」の3行に変形</li>
+        <li>お悩み: 角丸カード3枚 → 左見出し（4/12）＋右ヘアライン区切りの番号付き縦リスト（8/12）。締めの一文は右列の下に明朝で置き、強調部分は太字＋アンバーの1px下線のみ</li>
+        <li>選ばれる理由: 左に縦長写真（4:5、PCでスティッキー）、右に見出しと 01〜03 のヘアラインリスト。丸ピルタグを番号の横の極小ラベルへ</li>
+        <li>導入シーン・事例: 白い角丸カード＋黒ピルバッジ → メイン事例は写真55：本文45の非対称配置＋スペックの <code>&lt;dl&gt;</code>、下の2事例は枠を外し、上辺1px・中央の縦1pxで区切る2カラム</li>
+        <li>導入プラン・料金: 3枚の角丸カード → 1つの細線の外枠（角丸2px、影なし）を縦罫で3分割した比較表。おすすめの「スタンダード」だけ上辺に2pxのアンバー線と矩形ラベル「いちばん人気」。塗りボタンはスタンダードの1つだけ、他2つは1pxの枠線。特徴の丸チェックアイコンを短い横線に</li>
+        <li>導入までの流れ: 角丸カード4枚＋<code>&gt;</code> 矢印 → PCは上辺1pxの線で繋ぐ4列（各列の頭に2rem・2pxのアンバー線）、タブレットは2×2、SPは「STEP番号左・内容右」の縦ステップ。番号の数字は明朝の大きな数字（40〜52px）にして、文字だけが続く後半に大小のジャンプを作った（文言の「STEP 01」は同じ）</li>
+        <li>導入企業の声: 白カード3枚＋黒丸イニシャル＋装飾クォート → 1社目を明朝の大判リード引用（最大54rem）、2・3社目を左1px罫線付きの2カラム</li>
+        <li>よくあるご質問: 角丸ボックス＋丸い「Q」 → 左見出し＋右のネイティブ <code>&lt;details&gt;</code> / <code>&lt;summary&gt;</code> ヘアラインアコーディオン（開閉は細線の＋／−）</li>
+        <li>会社案内: 左に見出し・リード・ROASTED IN ラベル、右に <code>&lt;dl&gt;</code> 定義リスト（上辺だけ濃い罫線）</li>
+        <li>最終CTA・フッター: 放射グラデーションを外した単色の濃色面。フッターはブランド列（ロゴ・所在地・電話）、ナビ2列、問い合わせ列（電話・枠線ボタン）、最下段のコピーライトの建築的な4区画に整理</li>
+        <li>結果: 均等3カラムのカード 3回 → 0回（料金比較の1回のみ、線で区切った表として残す）。レイアウトの型は 写真主役ヒーロー、数値帯、左見出し＋右リスト、写真＋リスト、55:45写真配置、2カラム罫線、比較表、4列ステップ、大判引用、アコーディオン、定義リスト の11種類</li>
+      </ul>
+      <h4>構図・緩急</h4>
+      <ul>
+        <li>ファーストビュー（構図C）: <code>roastery-hero.jpg</code> を画面幅100%、高さ <code>clamp(620px, 86svh, 900px)</code> のフルブリードで敷き、<code>object-position: right center</code> で焙煎機を右端のトレーまで画面内に収めた。1440×900 で写真 1425×774px（ファーストビュー面積の約85%）。暗いフィルターは全面に敷かず、文字の載る左側だけに無彩色のグラデーション（左端 <code>0.48</code> → 中間 <code>0.26</code> → 68% で <code>0</code>）。濃い部分は％ではなく文字列の左端から測って置き（<code>0.48</code> を文字列の左端＋26remまで、<code>0.26</code> を＋36remに）、画面幅が広がって文字列が右へ寄ってもリードの下が薄くならないようにした。右の焙煎機は無加工で明るいまま</li>
+        <li>左余白のタイポ: 極小インデックス（13px・字間0.14em）→ 明朝 H1（<code>clamp(2.25rem, 3.2vw, 2.75rem)</code>、単色の白、ウェイト600）→ リード → 主CTA（アンバー塗り・角丸2px・細線矢印）＋副CTA（下線リンク・細線の下向き矢印）。H1 の文字幅を画面幅に比例させ、1200〜1600px のどの幅でも焙煎機の左端に文字が掛からない</li>
+        <li>1199px以下: 写真（タブレット 2:1、SP 16:10・<code>object-position: 90% 50%</code> で冷却トレーまで画面内）を全幅で置き、直下に濃色面 <code>#1c1815</code> のテキスト領域をつなげて数値帯まで一体の面にした。SP 375×812 の1画面に、ヘッダー → 焙煎機の写真 → インデックス → H1 2行 → リード5行 → 主CTA → 「資料をダウンロード」まで収まる（副CTAの下端 746px、画面下まで66pxの余白）</li>
+        <li>面の割り当て: ヒーロー（写真）→ 数値帯 <strong>濃色</strong> → お悩み ベース → 理由 白 → 事例 サブ → 料金 ベース → 流れ 白 → 声 サブ → FAQ ベース → 会社 白 → 最終CTA <strong>濃色</strong> → フッター <strong>一段深い濃色</strong>。料金（大きな価格）と流れ（大きなステップ番号）を見せる面にし、読ませる面の連続は Before の4回から3回（声・FAQ・会社案内）に減らした</li>
+        <li>余白の階層: セクション間 <code>clamp(4.5rem, 2.75rem + 6.5vw, 9rem)</code>（1440pxで約134px）、見出し群と本体 <code>clamp(2.25rem, 1.75rem + 2vw, 4rem)</code>、項目間 <code>clamp(1.75rem, 1.4rem + 1vw, 2.5rem)</code> の3段。濃色のCTAは上下を1段大きく</li>
+        <li>角丸: 写真・ボタン・料金の外枠を 2px の1種類に統一。ピル型 0件、影 0件</li>
+      </ul>
+      <h4>配色・装飾の引き算とトーン（<code>demo/after/styles.css</code>）</h4>
+      <ul>
+        <li>面: ベース <code>#f8f6f1</code> / 白 <code>#ffffff</code> / サブ <code>#eeeae1</code> / 濃色 <code>#1c1815</code> / フッター <code>#14110f</code>。Before の生成り・焙煎ブラウン・深焙煎の色相のまま明度と彩度だけを締めた</li>
+        <li>文字の濃度4段階: 主 <code>#1c1917</code> / 本文 <code>#332f2b</code> / 補助 <code>#6b645c</code>（<code>#eeeae1</code> 上で約4.8:1）/ 罫線 <code>rgb(28 25 23 / 0.14)</code>。濃色面ではトークンを主 <code>#f5f2ec</code> / 本文 <code>#d9d3ca</code> / 補助 <code>#b5ada2</code> / 罫線 <code>rgb(245 242 236 / 0.16)</code> に差し替え</li>
+        <li>アクセント: <code>#9a5b32</code>（白文字で約5.4:1）を主CTA、料金の上辺線、締めの下線だけに使用。番号などの文字には1段深い <code>#8a5029</code>（サブ面 <code>#eeeae1</code> 上で5.4:1）を使う。再計測で、元の色のままの番号がサブ面で 4.47:1 と基準をわずかに下回ることが分かったため分けた</li>
+        <li>削除: 放射グラデーション3か所とマーカー風グラデーション、色付きのボタン影、写真とカードの影すべて、ヘッダーの <code>backdrop-filter</code>、ホバーで浮く <code>translateY</code>、H1 の部分着色、Inter（欧文書体の混在）</li>
+        <li>装飾記号の整理: 黒丸イニシャル IT / H / D、丸い Q、装飾ダブルクォート、流れの <code>&gt;</code> 矢印、丸チェックアイコン。英字ラベル（PROBLEMS など）は消さず、番号付きの極小インデックス（12px・字間0.16em・補助色）に揃えた</li>
+      </ul>
+      <h4>日本語タイポグラフィ</h4>
+      <ul>
+        <li>書体: 見出しは約物8字（、。（）「」・？）だけの Noto Serif JP サブセットを先頭に置いた Shippori Mincho（500・600）、本文と UI は Noto Sans JP（400・500・700）。数字も明朝で組み <code>tabular-nums</code></li>
+        <li>読点のアキ: Google Fonts 版の Shippori Mincho は読点に palt が効かないため、約物サブセットで描画。実測で全見出しの読点幅が 1em → 約0.5em（ヒーローの見出しは 1.02em → 0.54em）</li>
+        <li>palt: H1〜H3、リード、ナビ、ボタン、極小インデックス、FAQ の質問に適用。本文・回答・引用には適用しない</li>
+        <li>line-height: H1 1.45（SP 1.5）、H2 1.48、H3 1.55〜1.6、本文 1.88、回答・引用 1.95、キャプション 1.6</li>
+        <li>3段スケール: 極小インデックス 12px / 見出し H1 26〜44px・H2 24〜38px / 本文 15〜16px。数値帯の数字 <code>clamp(2.5rem, 2rem + 2vw, 3.75rem)</code>、単位は数字の0.42em</li>
+        <li>行長: 本文・リードとも <code>max-width: 37em</code>（字間込みで約36字）、料金の注記は 14px・<code>38em</code>。和欧間は <code>:root { text-autospace: normal; }</code>、フォーム部品は <code>font: inherit</code>。ヒーローのリードは PC で <code>33rem</code>（焙煎機に掛からない幅）、1199px 以下はコンテナ幅いっぱい</li>
+        <li>禁則と折り返し: <code>word-break: normal</code>（既定）＋ <code>line-break: strict</code> ＋ <code>overflow-wrap: anywhere</code> を基本に、行幅いっぱいまで自然に流す。<code>@supports (text-spacing-trim: trim-start)</code> は見出しのみ。<code>word-break: auto-phrase</code> と段落の <code>text-wrap: pretty</code> は、リード・本文・H3 で行末に大きな空きを残す早すぎる改行を生んだため撤去</li>
+      </ul>
+      <h4>改行設計と細部クラフト</h4>
+      <ul>
+        <li><code>.u-ib</code>（<code>max-width: 100%</code> 付き）、<code>.br-pc</code>、<code>.br-sp</code> を <code>styles.css</code> の1か所で定義。ブレイクポイントは 767px / 1023px / 1199px</li>
+        <li>H1: 「焙煎したての一杯が、」「働く場所の空気を変える。」を <code>.u-ib</code> で保護し読点の直後で改行。SP は <code>clamp(1.5rem, 6.9vw, 1.875rem)</code> で2行目の12字が375pxに収まる</li>
+        <li>主要 H2（お悩み・選ばれる理由・最終CTA）だけ、意味のかたまりの <code>.u-ib</code> と <code>.br-pc</code> / <code>.br-sp</code> で2〜3行に組む。CTA の H2 は SP だけ「まずは、」の後ろで改行（<code>.br-sp</code>）</li>
+        <li>H3・FAQ の質問・リード・本文・ブリッジ文・箇条書き: 文節ごとの <code>.u-ib</code> とクラスなしの固定 <code>&lt;br&gt;</code> を撤去し、自然な連続テキストとして流す。実測で1〜2文字の孤立が出た箇所だけ、末尾4〜6文字（「ください。」「できますか？」「届きます。」など）を <code>.u-ib</code> で32か所保護。固有名詞の「白樺焙煎所 1F」は1かたまりで保護（<code>.u-ib</code> は見出しのキャッチ12か所と合わせて計44か所。保護を足すたびに、前の行に3割以上の空きが出ていないかを全幅で測り直した）</li>
+        <li>写真: 角丸2px・影なし。縦横比は ヒーロー全幅（PC）/ 2:1（タブレット）/ 16:10（SP）、理由 4:5、事例 3:2 の3系統。3枚とも <code>loading="lazy"</code> を外し、どの幅でも読み込み完了を確認</li>
+        <li>ボタン: 塗りは各画面1つ（ヒーロー・スタンダード・最終CTA）。ヘッダーは1pxの枠線ボタン、副導線は下線リンク。ホバーは背景色の変化と矢印の3px移動だけ</li>
+      </ul>
+
+      <h3>3. PC・スマホ点検結果</h3>
+      <ul>
+        <li>点検方法: モードB（コードベース点検）で漏れを潰したあと、モードA（Orca 内蔵ブラウザで 1440 / 1280 / 1024 / 768 / 390 / 375px を表示し、見出し・リード・FAQ の行ごとの文字、ページ幅、画像の読み込み、タップ領域の高さ、読点の幅をスクリプトで計測）で確認</li>
+        <li>PC（1440px / 1280px）: H1 は「焙煎したての一杯が、／働く場所の空気を変える。」の2行で、文字の右端は焙煎機の左端より左。ヒーロー高さ 774px（1440×900）/ 688px（1280×800）。H2 は1〜2行（お悩みだけ左列のため4行）。リードはヒーロー3行、理由のリード2行で、行幅いっぱいまで流れる。1文字だけの行 0件（流れの STEP 02（1280px）と STEP 03（1200px）の本文だけ、前行の空きを避けて「ます。」の2文字で終える）</li>
+        <li>タブレット（1024px / 768px）: ヒーローは写真＋濃色テキスト面。1024px では流れを2×2に切り替え、「無料試飲サンプル／送付」の2文字行を解消。768px で H2「オフィスや店舗のコーヒーに、／こんなお悩みはありませんか？」の2行</li>
+        <li>SP（375px / 390px）: <code>scrollWidth</code> ＝ 画面幅で横スクロールなし。H1「焙煎したての一杯が、／働く場所の空気を変える。」の2行（Before の「る。」の孤立を解消）。H2・H3・リード・FAQ の質問で1〜2文字の行 0件。リード・本文・H3・FAQ はガターを除いた全幅で折り返し、最終行以外で右端に3割以上の空きが残る行 0件（キャッチ見出しの意図した改行と住所の <code>&lt;br&gt;</code> を除く）。画面内のリンク・ボタン・FAQ の開閉・メニューの項目はすべて高さ44px以上（44px未満 0件、メニュー項目 56px）</li>
+        <li>画像: 3枚とも全幅で <code>complete: true</code>・実寸（1600 / 1000 / 1200px）で表示</li>
+        <li>全体の明暗リズム: 1440px のフルページ縮小で、ヒーロー写真 → 濃色の数値帯 → 明るい面6つ（ベース・白・サブの交互）→ 濃色の最終CTA → 一段深いフッター、と濃色の帯が上下2本＋フッターで見える。同じ形の角丸の箱の反復なし</li>
+        <li>点検中に直した箇所: 料金特徴の「対応）」「ル」の孤立、住所の「1F」の孤立、1024px の流れの「送付」、390px の CTA 見出しの「職場で」だけの行、ヘッダー電話リンクの高さ（39px → 44px）、フッター最下段の罫線のはみ出し。自動計測の再実行で見つけた、ヘッダー電話の「法人窓口」ラベル 11px → 12px、番号のコントラスト 4.47:1 → 5.4:1、会社案内のリード（3行以上）の palt、料金リードと会社案内リードの「す。」の孤立、「専任ロース／ター」「ホテ／ル」「ロースタ／リー」の分断</li>
+        <li>再計測で残った指摘と判断: (1) 768px 以下の事例見出しで「オリジナル／ブレンド」の改行が「カタカナ語の分断」として出るが、複合語の境目での改行なので誤検出として直さない（基準の例外）。(2) 「読ませる面」の連続が3回（声・FAQ・会社案内）。写真を増やさない前提のため、次の一手に回した。(3) 1024×768 ではヒーローの主CTAが1画面目の外に出る（計測の標準幅外。次の一手）</li>
+        <li>合格基準（Exit Criteria）: 必須項目はすべて達成。推奨項目のうち「読ませる面を3回連続させない」だけ未達（理由は上記）</li>
+      </ul>
+      <ul class="checklist">
+        <li>SP 375px / 390px で横スクロールなし</li>
+        <li>見出しの line-height: H1 1.45 / H2 1.48 / H3 1.55〜1.6</li>
+        <li>本文の line-height 1.88、1行37em（40字以内）</li>
+        <li>palt は見出し・リード・ナビ・ボタンのみ</li>
+        <li>H1・H2 で1文字だけの行なし（1440〜375pxの6幅）</li>
+        <li>PC用の改行は <code>.br-pc</code> 化し、SPで無効</li>
+        <li>リード・本文・H3・FAQ に早すぎる改行なし（375〜1440pxの12幅で、右端3割以上の空き 0件）</li>
+        <li>アイコンボックス・丸い部品の量産なし</li>
+        <li>ヒーローの浮き小カードなし（文言は会社案内のラベルへ移動）</li>
+        <li>均等3カラムのカードの連続なし</li>
+        <li>ロゴ・色相・写真・セクション構成を維持</li>
+        <li>見出し・本文・料金・FAQ・CTA の文言は Before と同一（装飾記号の除去のみ）</li>
+        <li>読点の幅 約0.5em（全見出しで実測）</li>
+        <li>角丸は2pxの1種類、影0件、ピル0件</li>
+        <li>濃色面: 数値帯と最終CTAの2か所＋フッター</li>
+        <li>料金・電話番号・受付時間・実績数値に <code>tabular-nums</code></li>
+        <li>濃色面の本文・補助テキストのコントラスト 4.5:1 以上</li>
+        <li>PC ヒーローの写真上の白文字: 1200〜1920pxの7画面で、1字分ごとの背景平均に対しリード 4.70:1 以上、インデックス 5.10:1 以上、副リンク 5.18:1 以上、H1 5.47:1 以上</li>
+      </ul>
+
+      <h3>4. コピー改善提案</h3>
+      <p>Before / After ともにコード上の文言は変えていません。以下はそのまま差し替えられる案です。事実が必要な箇所は【要確認】としています。</p>
+      <div class="table-wrap">
+        <table class="table-copy">
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">対象箇所</th><th scope="col">現行文言</th><th scope="col">違和感の理由</th><th scope="col">差し替え案</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">1</td>
+              <td>ヒーロー H1</td>
+              <td>焙煎したての一杯が、働く場所の空気を変える。</td>
+              <td>「空気を変える」が比喩だけで、誰に何を届けるサービスかが見出しから分からない（カテゴリA）。業種を問わず使えるスローガン</td>
+              <td class="suggest">焙煎から24時間以内の豆を、オフィスと店舗へ。</td>
+            </tr>
+            <tr>
+              <td class="num">2</td>
+              <td>ヒーロー リード</td>
+              <td>東京・清澄白河の自社焙煎所から、オフィスや飲食店、ホテルへ。焙煎後24時間以内に出荷するスペシャルティコーヒー豆と、最適な抽出機器の選定・メンテナンスまでを、ひとつの窓口でお届けします。</td>
+              <td>2文目が62字で読点が3つ。「最適な」は根拠のない形容（カテゴリC）。豆と機器の2つの価値が1文に詰まっている</td>
+              <td class="suggest">清澄白河の自社焙煎所で焼いた豆を、24時間以内に出荷します。抽出機器の選定から設置、メンテナンスまで、窓口はひとつです。</td>
+            </tr>
+            <tr>
+              <td class="num">3</td>
+              <td>CTA（ヘッダー・ヒーロー・最終CTA）</td>
+              <td>無料試飲サンプル請求／無料試飲サンプルを申し込む</td>
+              <td>同じ行動に2つの表記がある（カテゴリE）。押したあとに何が届くかが書かれていない</td>
+              <td class="suggest">無料試飲サンプルを申し込む（ボタン下の補足: ヒアリングのうえ、おすすめの豆を3種ほどお届けします）</td>
+            </tr>
+            <tr>
+              <td class="num">4</td>
+              <td>ヒーロー 副CTA</td>
+              <td>資料をダウンロード</td>
+              <td>何の資料か分からず、遷移先も問い合わせ欄（<code>#contact</code>）でダウンロードにならない</td>
+              <td class="suggest">料金と導入事例の資料（PDF）を見る【要確認: 資料の中身と遷移先】</td>
+            </tr>
+            <tr>
+              <td class="num">5</td>
+              <td>導入実績の数値帯</td>
+              <td>導入企業 180社以上／年間契約継続率 96%</td>
+              <td>集計時点と算出方法の注記がない。実績の数値表示のため、法令・業界規程の確認を推奨</td>
+              <td class="suggest">（数値帯の下に補足）※ 導入企業数・継続率は【要確認: 年月】時点の自社集計です。継続率は【要確認: 算出方法】</td>
+            </tr>
+            <tr>
+              <td class="num">6</td>
+              <td>お悩み H2</td>
+              <td>オフィスや店舗のコーヒーに、こんなお悩みはありませんか？</td>
+              <td>業種を問わず使われる疑問形の定型見出し（カテゴリE）。28字と長く、PCの左列で4行になる</td>
+              <td class="suggest">オフィスや店舗のコーヒーで、よく伺う3つのお悩み</td>
+            </tr>
+            <tr>
+              <td class="num">7</td>
+              <td>お悩みの締め</td>
+              <td>そのお悩み、焙煎所が直接お届けする白樺ロースタリーなら解決できます。</td>
+              <td>「解決できます」が結果を約束する断定で、3つの悩みとの対応も示されない（カテゴリC）</td>
+              <td class="suggest">鮮度、手入れ、味の相談。焙煎所が直接お届けすることで、この3つをひとつの窓口で引き受けます。</td>
+            </tr>
+            <tr>
+              <td class="num">8</td>
+              <td>選ばれる理由 H2・リード</td>
+              <td>白樺ロースタリーが選ばれる3つの理由／…実現できる品質と安心があります。</td>
+              <td>「選ばれる3つの理由」は定型句、「品質と安心」は抽象語（カテゴリC・E）</td>
+              <td class="suggest">焙煎所が直接届けるから、できる3つのこと／焙煎、味づくり、機器の保守までを自社で担当しています。卸や保守会社を挟まないので、ご相談先はひとつです。</td>
+            </tr>
+            <tr>
+              <td class="num">9</td>
+              <td>導入シーン リード</td>
+              <td>オフィスの福利厚生から、カフェやホテルの業務用卸まで。規模や用途に合わせてご提案します。</td>
+              <td>「規模や用途に合わせてご提案します」はどの業種でも書ける定型（カテゴリE）。ページ内にある具体的な規模を使える</td>
+              <td class="suggest">従業員12名の事務所から、客室32室のホテルまで。導入先の規模に合わせて、プランと機器を組み合わせています。</td>
+            </tr>
+            <tr>
+              <td class="num">10</td>
+              <td>料金 ラベル</td>
+              <td>いちばん人気</td>
+              <td>根拠（期間・割合）のない順位の表示。法令・業界規程の確認を推奨</td>
+              <td class="suggest">30〜150名のオフィスにおすすめ</td>
+            </tr>
+            <tr>
+              <td class="num">11</td>
+              <td>FAQ 回答（最低ロット・プラン変更）</td>
+              <td>まずはお気軽にご相談ください。／担当者までお気軽にお申し付けください。</td>
+              <td>「お気軽に」の反復で、回答の締めが定型になっている（カテゴリE）</td>
+              <td class="suggest">ご利用量を伺い、配送頻度と量を調整してご提案します。／変更は担当者へのメールかお電話で承ります。</td>
+            </tr>
+            <tr>
+              <td class="num">12</td>
+              <td>最終CTA H2</td>
+              <td>まずは、焙煎したての一杯を職場で味わってみてください。</td>
+              <td>「まずは、」の定型で始まり、SPで「まずは、」だけの行ができる（改行のための調整を兼ねる）</td>
+              <td class="suggest">焙煎したての一杯を、職場で試してみませんか。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h4>改行のための文言調整案</h4>
+      <ul>
+        <li>お悩み H2: 案6にすると PC の左列で4行 → 3行、SP で2行に収まり、読点の後ろの改行も不要になる</li>
+        <li>最終CTA H2: 案12にすると SP 375px で「焙煎したての一杯を、／職場で試してみませんか。」の2行になり、<code>.br-sp</code> が不要になる</li>
+        <li>H1: 案1は14字で、SP 375px でも読点の位置で自然に2行へ分かれる</li>
+      </ul>
+      <p>同じ傾向（抽象語・定型句）の箇所がほかに2件あります: 理由03の本文「担当者さまの手間を最小限にします」、事例の見出し「社員が自然と集まる、コーヒーステーションのある職場へ。」。</p>
+
+      <h3>5. 未対応・次の一手</h3>
+      <ul>
+        <li>コピーの差し替え（4.）は事業者側の確認後に反映する。特に実績数値の注記（案5）と「いちばん人気」（案10）は法令・業界規程の確認を推奨</li>
+        <li>（解消済み）構図Cのグラデーションの左端を 0.62 から 0.48 に下げ、スキルの目安 0.35〜0.5 に収めた。％指定のままでは画面幅が広がるほどリードが薄い部分に乗り、旧設定の 0.62 でも日だまりの上で約3.6:1まで落ちていた。そこで濃い部分を文字列の左端から測って置き、写真の上のリードとインデックスだけ文字色を純白（SP・タブレットの濃色面では従来の 0.9 / 0.86）にした。1200〜1920pxの7画面で本文 4.5:1・大見出し 3:1 を上回ることを実測</li>
+        <li>ヘッダーの電話番号は 1360px 以上でだけ表示し、それ未満はメニュー内とフッターに置いた。電話の比率が高い場合は 1100〜1359px の表示方法を再検討</li>
+        <li>「資料をダウンロード」「無料試飲サンプルを申し込む」の遷移先はデモのため <code>#contact</code>。最終CTA内の申込ボタンとヒーローの「資料をダウンロード」は、押すと画面下部に濃色のトースト（角丸2px、<code>role="status"</code>・<code>aria-live="polite"</code>）で「デモページのため送信は行われません。実サイトでは申込フォーム・資料ページへ遷移します。」を3.5秒表示する（ヘッダー・ヒーロー主CTA・料金プランから <code>#contact</code> へ移る動作は維持）。実運用ではフォームと資料のURLに差し替え、トーストの処理を外す</li>
+        <li>焙煎所の外観や焙煎担当者の写真があれば、会社案内を「写真＋定義リスト」にして、声・FAQ・会社案内と続く読ませる面の3連続を解消できる（推奨 3:2、横2400px以上）</li>
+        <li>1024×768（タブレット横）では写真の下に文字が続くため、主CTAが1画面目に入らない。この幅だけ写真の高さを抑えるか、ヘッダーの枠線ボタンを残すかを検討する</li>
+        <li>会社情報、料金、導入事例、お客様の声はすべてデモ用の架空情報</li>
+      </ul>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      var DEVICE = {
+        pc: { width: 1280, height: 800 },
+        sp: { width: 375, height: 760 }
+      };
+      var SECTIONS = [".hero", "#problems", "#reasons", "#cases", "#plans", "#flow", "#voices", "#faq", "#company", "#contact", "footer"];
+
+      var state = { mode: "compare", device: "pc", sync: true };
+      var stage = document.getElementById("stage");
+      var panes = {
+        before: document.getElementById("pane-before"),
+        after: document.getElementById("pane-after")
+      };
+      var frames = {
+        before: panes.before.querySelector("iframe"),
+        after: panes.after.querySelector("iframe")
+      };
+      var syncInput = document.getElementById("sync");
+      var syncLabel = document.getElementById("sync-label");
+
+      /* ---------- 表示モード・デバイス切替 ---------- */
+      document.querySelectorAll(".seg").forEach(function (group) {
+        group.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn) return;
+          state[group.dataset.group] = btn.dataset.value;
+          group.querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          layout();
+        });
+      });
+
+      syncInput.addEventListener("change", function () {
+        state.sync = syncInput.checked;
+      });
+
+      function layout() {
+        var visible = state.mode === "compare" ? ["before", "after"] : [state.mode];
+        panes.before.hidden = visible.indexOf("before") === -1;
+        panes.after.hidden = visible.indexOf("after") === -1;
+        stage.classList.toggle("is-sp", state.device === "sp");
+        syncLabel.style.visibility = state.mode === "compare" ? "visible" : "hidden";
+
+        var dev = DEVICE[state.device];
+        var cs = getComputedStyle(stage);
+        var gap = parseFloat(cs.columnGap) || 20;
+        var padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        var padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        var availW = stage.clientWidth - padX - gap * (visible.length - 1);
+        var paneW = availW / visible.length;
+        var labelH = 32;
+        var stageH = window.innerWidth < 768 ? 720 : stage.clientHeight - padY;
+        var paneH = Math.max(320, stageH - labelH);
+        var border = state.device === "sp" ? 16 : 2;
+
+        var scale = Math.min(1, (paneW - border) / dev.width);
+        var logicalH;
+        if (state.device === "pc") {
+          logicalH = (paneH - border) / scale;
+        } else {
+          logicalH = Math.min(dev.height, (paneH - border) / scale);
+        }
+
+        visible.forEach(function (key) {
+          var pane = panes[key];
+          var vp = pane.querySelector(".viewport");
+          var frame = frames[key];
+          frame.style.width = dev.width + "px";
+          frame.style.height = Math.round(logicalH) + "px";
+          frame.style.transform = "scale(" + scale + ")";
+          vp.style.width = Math.round(dev.width * scale + border) + "px";
+          vp.style.height = Math.round(logicalH * scale + border) + "px";
+          pane.querySelector("[data-scale]").textContent =
+            dev.width + "px" + (scale < 0.999 ? "（" + Math.round(scale * 100) + "%に縮小表示）" : "");
+        });
+        ["before", "after"].forEach(applyScrollbar);
+      }
+
+      /* スマホの実機ではスクロールバーが幅を取らない。枠の中で出ると表示幅が375pxより狭くなり、
+         実機では起きない折り返しが出るため、スマホ表示のときだけ枠内のスクロールバーを隠す */
+      function applyScrollbar(key) {
+        var doc;
+        try {
+          doc = frames[key].contentDocument;
+          if (!doc || !doc.head) return;
+        } catch (err) {
+          return;
+        }
+        var style = doc.getElementById("demo-viewer-scrollbar");
+        if (!style) {
+          style = doc.createElement("style");
+          style.id = "demo-viewer-scrollbar";
+          doc.head.appendChild(style);
+        }
+        style.textContent = state.device === "sp"
+          ? "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}"
+          : "";
+      }
+
+      window.addEventListener("resize", layout);
+      layout();
+
+      /* ---------- スクロール連動（同じセクションどうしで位置を合わせる） ---------- */
+      var lastSet = { before: 0, after: 0 };
+
+      function sectionTops(win) {
+        var doc = win.document;
+        var tops = [];
+        SECTIONS.forEach(function (sel) {
+          var el = doc.querySelector(sel);
+          if (el) tops.push(el.getBoundingClientRect().top + win.scrollY);
+        });
+        tops.push(doc.documentElement.scrollHeight);
+        return tops;
+      }
+
+      function mapScroll(fromWin, toWin) {
+        var y = fromWin.scrollY;
+        var from = sectionTops(fromWin);
+        var to = sectionTops(toWin);
+        var n = Math.min(from.length, to.length) - 1;
+        for (var i = 0; i < n; i++) {
+          if (y < from[i + 1] || i === n - 1) {
+            var span = from[i + 1] - from[i];
+            var p = span > 0 ? Math.min(1, Math.max(0, (y - from[i]) / span)) : 0;
+            return to[i] + p * (to[i + 1] - to[i]);
+          }
+        }
+        return 0;
+      }
+
+      function attach(key) {
+        var other = key === "before" ? "after" : "before";
+        var win;
+        try {
+          win = frames[key].contentWindow;
+          void win.document.body;
+        } catch (err) {
+          disableSync();
+          return;
+        }
+        win.addEventListener("scroll", function () {
+          if (!state.sync || state.mode !== "compare") return;
+          if (performance.now() - lastSet[key] < 120) return;
+          var otherWin;
+          try {
+            otherWin = frames[other].contentWindow;
+            var target = mapScroll(win, otherWin);
+            lastSet[other] = performance.now();
+            otherWin.scrollTo(0, target);
+          } catch (err) {
+            disableSync();
+          }
+        }, { passive: true });
+      }
+
+      function disableSync() {
+        state.sync = false;
+        syncInput.checked = false;
+        syncInput.disabled = true;
+        syncLabel.classList.add("is-disabled");
+        syncLabel.title = "ファイルを直接開いた場合は連動できません。静的HTTPサーバー経由で開いてください";
+      }
+
+      ["before", "after"].forEach(function (key) {
+        frames[key].addEventListener("load", function () {
+          applyScrollbar(key);
+          attach(key);
+        });
+      });
+
+      /* ---------- レポート（ドロワー） ---------- */
+      var dialog = document.getElementById("report");
+      var openBtn = document.getElementById("open-report");
+      document.getElementById("close-report").addEventListener("click", function () { dialog.close(); });
+      openBtn.addEventListener("click", function () {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+      });
+      dialog.addEventListener("click", function (e) {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener("close", function () { openBtn.focus(); });
+      if (location.hash === "#report") openBtn.click();
+    })();
+  </script>
+</body>
+</html>

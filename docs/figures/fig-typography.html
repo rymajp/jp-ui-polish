@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400">
+<title>図: 日本語組版の拡大比較（スマホ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="figures.css">
+<style>
+  body { width: 1400px; }
+  .fig { padding-inline: 40px; }
+
+  .row {
+    padding: 22px 0 26px;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+
+  .row-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin: 0 0 14px;
+  }
+
+  .row-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-feature-settings: "palt" 1;
+  }
+
+  .row-desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 600px 600px;
+    justify-content: space-between;
+    align-items: start;
+  }
+
+  .side-label {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .side-label--before { color: var(--issue); }
+  .side-label--after { color: var(--fix); }
+
+  .crop {
+    position: relative;
+    width: 600px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background: #fff;
+  }
+
+  .crop iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 375px;
+    height: 812px;
+    border: 0;
+    transform: scale(1.6);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .note {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .note .pin {
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+    font-size: 11px;
+    vertical-align: 2px;
+  }
+
+  .text-box {
+    position: absolute;
+    border: 2px solid var(--issue);
+    border-radius: 3px;
+    background: var(--issue-soft);
+  }
+
+  .text-box--fix {
+    border-color: var(--fix);
+    background: var(--fix-soft);
+  }
+
+  /* 4段目: 約物と和欧間を同じ指定で大きく描き直す */
+  .macro {
+    position: relative;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    padding: 0 24px;
+    border: 1px solid var(--line-strong);
+    background: #fff;
+  }
+
+  .macro__serif {
+    position: relative;
+    font-family: var(--serif);
+    font-size: 54px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .macro__sans {
+    position: relative;
+    font-family: var(--sans);
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .macro--before .macro__serif { font-feature-settings: normal; }
+  .macro--after .macro__serif { font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
+  .macro--before .macro__sans { text-autospace: no-autospace; }
+  .macro--after .macro__sans { text-autospace: normal; }
+
+  .glyph-box {
+    position: absolute;
+    border: 2px solid var(--issue);
+    background: var(--issue-soft);
+  }
+
+  .macro--after .glyph-box {
+    border-color: var(--fix);
+    background: var(--fix-soft);
+  }
+
+  b.num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="fig">
+  <header class="fig-head">
+    <h1 class="fig-title">日本語の組版を、1文字単位で直す</h1>
+    <p class="fig-sub">スマホ 375px の実際の表示を 1.6倍に拡大。文言は Before と After で同じです。</p>
+  </header>
+
+  <section class="row">
+    <div class="row-head">
+      <h2 class="row-title">ファーストビューの見出し</h2>
+      <p class="row-desc">折り返しの位置と、読点・句点の幅</p>
+    </div>
+    <div class="pair">
+      <div>
+        <p class="side-label side-label--before">Before</p>
+        <div class="crop" data-src="../../demo/before/index.html" data-from=".hero .eyebrow" data-to="h1.hero-title"
+             data-marks='[{"n":1,"in":"h1.hero-title","text":"る。"}]'
+             data-punct="h1.hero-title"></div>
+        <p class="note">最終行が「る。」の2字だけ。見出しの読点の幅は <b class="num js-punct">—</b></p>
+      </div>
+      <div>
+        <p class="side-label side-label--after">After</p>
+        <div class="crop" data-src="../../demo/after/index.html" data-from=".hero__index" data-to=".hero__title"
+             data-punct=".hero__title"></div>
+        <p class="note">意味の切れ目で2行に収める。見出しの読点の幅は <b class="num js-punct">—</b></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="row-head">
+      <h2 class="row-title">セクションの見出し</h2>
+      <p class="row-desc">1〜2字だけが次の行に落ちる「孤立」</p>
+    </div>
+    <div class="pair">
+      <div>
+        <p class="side-label side-label--before">Before</p>
+        <div class="crop" data-src="../../demo/before/index.html" data-from="#problems .section-head" data-to="#problems .section-title"
+             data-marks='[{"n":1,"in":"#problems .section-title","text":"に、"},{"n":2,"in":"#problems .section-title","text":"か？"}]'></div>
+        <p class="note">「に、」と「か？」が1行ずつ孤立して、4行に割れる</p>
+      </div>
+      <div>
+        <p class="side-label side-label--after">After</p>
+        <div class="crop" data-src="../../demo/after/index.html" data-from="#problems .index-label" data-to="#problems .section-title"></div>
+        <p class="note">文節のまとまりで折り返し、1〜2字だけの行をなくす</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="row-head">
+      <h2 class="row-title">本文の折り返し</h2>
+      <p class="row-desc">行頭の小書き仮名と、カタカナ語の分断</p>
+    </div>
+    <div class="pair">
+      <div>
+        <p class="side-label side-label--before">Before</p>
+        <div class="crop" data-src="../../demo/before/index.html" data-from=".problem-card p" data-to=".problem-card p"
+             data-marks='[{"n":1,"in":".problem-card p","text":"コー"},{"n":2,"in":".problem-card p","text":"っ"}]'></div>
+        <p class="note js-note-body-before">「コー／ヒー」が行をまたぎ、行頭に小さい「っ」が来る</p>
+      </div>
+      <div>
+        <p class="side-label side-label--after">After</p>
+        <div class="crop" data-src="../../demo/after/index.html" data-from=".issue p" data-to=".issue p"></div>
+        <p class="note">行頭の小さい「っ」と、カタカナ語の分断をなくす</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="row-head">
+      <h2 class="row-title">約物と和欧間（拡大）</h2>
+      <p class="row-desc">デモと同じ指定で大きく描き直し、文字の送り幅を実測</p>
+    </div>
+    <div class="pair">
+      <div>
+        <p class="side-label side-label--before">Before</p>
+        <div class="macro macro--before">
+          <span class="macro__serif" data-glyph="、">一杯が、働く</span>
+          <span class="macro__sans">焙煎後24時間</span>
+        </div>
+        <p class="note">読点の送り幅 <b class="num js-glyph">—</b>（後ろに半角ほどの空き）。数字の前後は詰まったまま</p>
+      </div>
+      <div>
+        <p class="side-label side-label--after">After</p>
+        <div class="macro macro--after">
+          <span class="macro__serif" data-glyph="、">一杯が、働く</span>
+          <span class="macro__sans">焙煎後24時間</span>
+        </div>
+        <p class="note">読点の送り幅 <b class="num js-glyph">—</b>（palt）。数字の前後に約1/8字のアキ（text-autospace）</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="fig-note">1〜3段目はデモのページそのものを表示。4段目はデモの CSS と同じ指定（palt、text-autospace）で描き直したもの。幅はブラウザでの実測値です。</p>
+</div>
+
+<script>
+  const S = 1.6, PAD = 14;
+
+  // 要素内で text を含む最後のテキストノードの位置から Range を作る
+  function rangeOf(el, text) {
+    const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let hit = null, node;
+    while ((node = walker.nextNode())) {
+      const i = node.data.lastIndexOf(text);
+      if (i >= 0) hit = { node, i };
+    }
+    if (!hit) return null;
+    const r = el.ownerDocument.createRange();
+    r.setStart(hit.node, hit.i);
+    r.setEnd(hit.node, hit.i + text.length);
+    return r;
+  }
+
+  function unionRect(range) {
+    const rects = [...range.getClientRects()].filter(r => r.width > 0);
+    const l = Math.min(...rects.map(r => r.left)), t = Math.min(...rects.map(r => r.top));
+    const rr = Math.max(...rects.map(r => r.right)), b = Math.max(...rects.map(r => r.bottom));
+    return { left: l, top: t, width: rr - l, height: b - t };
+  }
+
+  function loadFrame(crop) {
+    return new Promise(resolve => {
+      const f = document.createElement('iframe');
+      f.src = crop.dataset.src;
+      f.scrolling = 'no';
+      f.addEventListener('load', () => resolve(f), { once: true });
+      crop.append(f);
+    });
+  }
+
+  async function setupCrop(crop) {
+    const f = await loadFrame(crop);
+    const doc = f.contentDocument, win = f.contentWindow;
+    await doc.fonts.ready;
+    // 固定・追従するヘッダーが切り抜きに重ならないようにする
+    const st = doc.createElement('style');
+    st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    doc.head.append(st);
+    doc.querySelectorAll('body *').forEach(el => {
+      const p = win.getComputedStyle(el).position;
+      if (p === 'fixed') el.style.position = 'absolute';
+      if (p === 'sticky') el.style.position = 'relative';
+    });
+    await new Promise(r => setTimeout(r, 300));
+    const from = doc.querySelector(crop.dataset.from), to = doc.querySelector(crop.dataset.to);
+    const top = from.getBoundingClientRect().top + win.scrollY - PAD;
+    const bottom = to.getBoundingClientRect().bottom + win.scrollY + PAD;
+    // デモは scroll-behavior: smooth なので、即時スクロールを指定して位置を確定させる
+    win.scrollTo({ top, behavior: 'instant' });
+    crop.style.height = (bottom - top) * S + 'px';
+    await new Promise(r => setTimeout(r, 300));
+
+    const marks = JSON.parse(crop.dataset.marks || '[]');
+    for (const m of marks) {
+      const el = doc.querySelector(m.in);
+      const range = el && rangeOf(el, m.text);
+      if (!range) { console.warn('mark not found', m); continue; }
+      const r = unionRect(range);
+      const box = document.createElement('div');
+      box.className = 'text-box';
+      Object.assign(box.style, {
+        left: (r.left * S - 4) + 'px', top: (r.top * S - 4) + 'px',
+        width: (r.width * S + 8) + 'px', height: (r.height * S + 8) + 'px',
+      });
+      crop.append(box);
+    }
+
+    // 見出しの「、」の実際の幅を測って注記に入れる
+    if (crop.dataset.punct) {
+      const el = doc.querySelector(crop.dataset.punct);
+      const range = rangeOf(el, '、');
+      const w = range.getBoundingClientRect().width;
+      const fs = parseFloat(win.getComputedStyle(range.startContainer.parentElement).fontSize);
+      crop.parentElement.querySelector('.js-punct').textContent = (w / fs).toFixed(2) + 'em';
+    }
+  }
+
+  function setupMacro(box) {
+    const el = box.querySelector('[data-glyph]');
+    const range = rangeOf(el, el.dataset.glyph);
+    const r = range.getBoundingClientRect(), base = box.getBoundingClientRect();
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    const g = document.createElement('div');
+    g.className = 'glyph-box';
+    Object.assign(g.style, {
+      left: (r.left - base.left) + 'px', top: (r.top - base.top - 6) + 'px',
+      width: r.width + 'px', height: (r.height + 12) + 'px',
+    });
+    box.append(g);
+    box.parentElement.querySelector('.js-glyph').textContent = (r.width / fs).toFixed(2) + 'em';
+  }
+
+  window.addEventListener('load', async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.querySelectorAll('.crop')].map(setupCrop));
+    document.querySelectorAll('.macro').forEach(setupMacro);
+    document.documentElement.dataset.ready = '1';
+  });
+</script>
+</body>
+</html>

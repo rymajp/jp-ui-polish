@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>検証用: 問題を仕込んだページ</title>
+<style>
+  /* jp-ui-audit の検出テスト用。意図的に「直すべき状態」を集めている */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", sans-serif; color: #222; background: #fff; line-height: 1.4; }
+  a:focus, button:focus { outline: none; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 96px 0; }
+  .head { text-align: center; }
+  .eyebrow { font-size: 12px; letter-spacing: .2em; color: #6366f1; text-transform: uppercase; margin: 0 0 8px; }
+  h1 { font-size: 48px; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 16px; }
+  h2 { font-size: 22px; line-height: 1.2; margin: 0 0 12px; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding: 64px 0 96px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: #eef2ff; font-size: 13px; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #6366f1; }
+  .media { position: relative; }
+  .media img { width: 100%; max-width: 460px; height: 300px; object-fit: cover; border-radius: 24px; box-shadow: 0 20px 40px rgb(0 0 0 / .15); display: block; }
+  .float { position: absolute; left: -24px; bottom: 24px; background: #fff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / .15); font-size: 14px; }
+  .btn { display: inline-block; padding: 14px 24px; border-radius: 12px; background: #6366f1; color: #fff; text-decoration: none; box-shadow: 0 0 40px rgb(99 102 241 / .6); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgb(0 0 0 / .05); }
+  .icon { width: 48px; height: 48px; border-radius: 12px; background: #eef2ff; display: grid; place-items: center; margin-bottom: 16px; }
+  .icon svg { width: 24px; height: 24px; }
+  .muted { color: #aaa; }
+  .wide p.tiny { font-size: 10px; }
+  .grad { background: linear-gradient(90deg, #6366f1, #a855f7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wide p { font-size: 13px; }
+  .clamp { height: 3em; overflow: hidden; }
+  .footer { padding: 16px 0; background: #fff; font-size: 12px; border-top: 1px solid #eee; }
+  input { border: 1px solid #eee; padding: 10px; font-size: 14px; }
+  .icon-only { display: inline-block; width: 18px; height: 18px; background: #333; }
+</style>
+</head>
+<body>
+<header class="wrap" style="padding:16px 24px;display:flex;justify-content:space-between;align-items:center">
+  <strong>サンプル株式会社</strong>
+  <nav><a href="#features" style="font-size:13px">特徴</a> <a href="#form" style="font-size:13px">お問い合わせ</a> <a class="btn" href="#form">無料で相談する</a></nav>
+</header>
+<main>
+  <section class="wrap hero">
+    <div>
+      <span class="pill">導入社数1,200社突破</span>
+      <h1>あなたのビジネスを、次のステージへ導くクラウドサービス</h1>
+      <p>シームレスな体験を提供します。</p>
+      <a class="btn" href="#form">今すぐ始める</a>
+    </div>
+    <div class="media">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='300'%3E%3Crect width='460' height='300' fill='%23cbd5e1'/%3E%3C/svg%3E">
+      <div class="float"><strong>98%</strong> 顧客満足度 No.1</div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">FEATURES</p><h2>選ばれる3つの理由</h2></div>
+      <div class="grid">
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#6366f1"/></svg></div><h3>スピーディー</h3><p>最短1日で導入できます。</p></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#6366f1"/></svg></div><h3>セキュア</h3><p>万全のセキュリティ体制。</p></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#6366f1"/></svg></div><h3>シンプル</h3><p>誰でも使える操作画面。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">SERVICE</p><h2>サービス内容</h2></div>
+      <div class="grid">
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="#6366f1"/></svg></div><h3>導入支援</h3><p>専任担当が伴走します。</p></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="#6366f1"/></svg></div><h3>運用代行</h3><p>日々の運用をお任せ。</p></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="#6366f1"/></svg></div><h3>分析レポート</h3><p>毎月の成果を可視化。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">ABOUT</p><h2 class="grad">私たちについて</h2></div>
+      <p>私たちは、お客様の課題に寄り添い、最適なソリューションをワンストップで提供することに情熱を注いでいます。導入から運用、改善までを一気通貫で支援し、業務の効率化と売上の向上を同時に実現します。小さな会社から大きな会社まで、あらゆるニーズにお応えします。</p>
+      <p class="muted">※ 表示価格は税別です。月額9,800円から。詳しくは<a href="#form">こちら</a>、または<a href="#form">こちら</a>をご覧ください。</p>
+      <p class="tiny">注記: 小さすぎる注記の文字</p>
+      <div class="clamp"><p>固定の高さで切っている説明文です。字間や行間を広げると下の行が見えなくなります。固定の高さで切っている説明文です。</p></div>
+      <p>電話: 03-1234-5678</p>
+      <span class="icon-only" role="button" tabindex="0"></span>
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3C/svg%3E" width="40" height="40">
+    </div>
+  </section>
+
+  <section id="form">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">CONTACT</p><h2>お問い合わせ</h2></div>
+      <form>
+        <p>お名前 *<br><input name="name" placeholder="お名前"></p>
+        <p><label for="kana">フリガナ</label><br><input id="kana" name="kana" autocomplete="kana"></p>
+        <p><label for="mail">メールアドレス ※必須</label><br><input id="mail" name="mail" type="text" autocomplete="off"></p>
+        <p><label for="tel">電話番号</label><br><input id="tel" name="tel" type="number"></p>
+        <p><label for="zip1">郵便番号</label><br><input id="zip1" name="zip1" maxlength="3" size="3"> - <input id="zip2" name="zip2" maxlength="4" size="4" aria-label="郵便番号の後半"></p>
+        <p><label for="msg">お問い合わせ内容</label><br><textarea id="msg" name="msg" onpaste="return false"></textarea></p>
+        <button type="submit" class="btn">送信する</button>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="footer"><div class="wrap">© 2026 サンプル株式会社</div></footer>
+</body>
+</html>

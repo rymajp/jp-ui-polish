@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>検証用: 基準を満たすページ</title>
+<style>
+  /* jp-ui-audit の誤検出テスト用。要修正（error）が0件になることを期待する */
+  :root {
+    --text-strong: #1c1917; --text-body: #332f2b; --text-muted: #5f5850; --line: rgb(28 25 23 / .14);
+    --surface-base: #faf8f4; --surface-sub: #f0ece4; --surface-ink: #1f1c19;
+    --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", "Meiryo", sans-serif;
+    text-autospace: normal;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 5rem; }
+  body { margin: 0; font-family: var(--font-sans); font-size: 1rem; line-height: 1.85; letter-spacing: .03em; color: var(--text-body); background: var(--surface-base); overflow-wrap: anywhere; line-break: strict; }
+  h1, h2, h3 { font-feature-settings: "palt" 1; letter-spacing: .02em; color: var(--text-strong); }
+  h1 { font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3rem); line-height: 1.45; margin: 0 0 1.5rem; }
+  h2 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); line-height: 1.5; margin: 0 0 1rem; }
+  h3 { font-size: 1.25rem; line-height: 1.6; margin: 0 0 .5rem; }
+  .container { max-width: 1200px; margin: 0 auto; padding-inline: clamp(1rem, .5rem + 3vw, 4rem); }
+  .prose { max-width: 36em; }
+  .section { padding-block: clamp(4rem, 2.5rem + 6vw, 9rem); }
+  .section--sub { background: var(--surface-sub); }
+  .section--ink { background: var(--surface-ink); --text-strong: #f5f2ec; --text-body: #d9d3ca; --text-muted: #b8b0a5; --line: rgb(245 242 236 / .16); color: var(--text-body); }
+  .index-label { font-size: .75rem; font-weight: 600; letter-spacing: .14em; color: var(--text-muted); margin: 0 0 1rem; }
+  .site-header { position: sticky; top: 0; background: var(--surface-base); border-bottom: 1px solid var(--line); z-index: 10; }
+  .site-header .container { display: flex; justify-content: space-between; align-items: center; min-height: 4rem; }
+  .nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .75rem; color: var(--text-strong); }
+  .btn { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 1rem 2rem; border-radius: 4px; font-weight: 600; text-decoration: none; }
+  .btn--primary { background: #7a3e1d; color: #fff; }
+  .btn--secondary { border: 1px solid currentColor; color: var(--text-strong); }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--text-strong); outline-offset: 3px; }
+  .hero { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); min-height: 82svh; }
+  .hero__text { align-self: center; padding: 3rem clamp(1rem, 4vw, 4rem); }
+  .hero__media { margin: 0; }
+  .hero__media img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+  .stats dt { font-size: .75rem; letter-spacing: .12em; color: var(--text-muted); }
+  .stats dd { margin: 0; color: var(--text-strong); font-size: 3rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stats small { font-size: .45em; }
+  .hairline { list-style: none; padding: 0; margin: 0; border-bottom: 1px solid var(--line); }
+  .hairline li { padding-block: 1.75rem; border-top: 1px solid var(--line); }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(2rem, 5vw, 5rem); }
+  .field { margin-bottom: 1.5rem; }
+  .field label { display: block; font-weight: 600; color: var(--text-strong); }
+  .field input, .field textarea { width: 100%; max-width: 32rem; font: inherit; font-size: 1rem; padding: .75rem; border: 1px solid #8a8178; border-radius: 4px; background: #fff; }
+  .req { font-size: .875rem; color: #9b2c1f; margin-left: .5em; }
+  .site-footer { background: #171512; color: #d9d3ca; padding-block: 5rem 2rem; }
+  .site-footer a { color: #d9d3ca; }
+  .site-footer .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; }
+  @media (max-width: 767px) {
+    .hero, .split, .site-footer .cols { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: 1fr; row-gap: 2rem; }
+    .hero__media img { aspect-ratio: 4 / 3; height: auto; }
+  }
+  button, input, select, textarea { font: inherit; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <strong>白樺会計事務所</strong>
+    <nav class="nav"><a href="#service">業務内容</a><a href="#fee">料金</a><a href="#contact">お問い合わせ</a></nav>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero__text">
+      <p class="index-label">福岡市中央区の税理士事務所</p>
+      <h1>決算と申告を、<br>相談できる距離で。</h1>
+      <p class="prose">開業から法人化、相続まで。担当税理士が最初の面談から申告まで同じ顔ぶれで対応します。</p>
+      <a class="btn btn--primary" href="#contact">面談を予約する</a>
+    </div>
+    <figure class="hero__media"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='1200'%3E%3Crect width='1600' height='1200' fill='%23b9ad9c'/%3E%3C/svg%3E" width="1600" height="1200" alt="事務所の打ち合わせスペース"></figure>
+  </section>
+
+  <section class="section section--ink">
+    <div class="container">
+      <dl class="stats">
+        <div><dt>顧問先</dt><dd>320<small>社</small></dd></div>
+        <div><dt>開業</dt><dd>1998<small>年</small></dd></div>
+        <div><dt>税理士</dt><dd>6<small>名</small></dd></div>
+      </dl>
+      <p class="index-label">※ 2026年11月時点</p>
+    </div>
+  </section>
+
+  <section class="section" id="service">
+    <div class="container split">
+      <header><p class="index-label">01</p><h2>業務内容</h2></header>
+      <ul class="hairline">
+        <li><h3>法人の顧問・決算申告</h3><p class="prose">月次の記帳確認から決算、法人税の申告までを担当します。</p></li>
+        <li><h3>個人事業主の確定申告</h3><p class="prose">青色申告の帳簿づけから申告書の作成、提出まで対応します。</p></li>
+        <li><h3>相続税の申告</h3><p class="prose">財産の評価と遺産分割の相談から、申告書の作成まで行います。</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--sub" id="fee">
+    <div class="container split">
+      <header><p class="index-label">02</p><h2>料金の目安</h2></header>
+      <table>
+        <tr><th scope="row">法人顧問</th><td style="font-variant-numeric: tabular-nums">月額 33,000円（税込）から</td></tr>
+        <tr><th scope="row">確定申告</th><td style="font-variant-numeric: tabular-nums">55,000円（税込）から</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="container split">
+      <header><p class="index-label">03</p><h2>面談のご予約</h2><p>お電話は <a href="tel:0921234567">092-123-4567</a>（平日9:00〜18:00）</p></header>
+      <form>
+        <div class="field"><label for="c-name">お名前<span class="req">※必須</span></label><input id="c-name" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="c-mail">メールアドレス<span class="req">※必須</span></label><input id="c-mail" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="c-tel">電話番号</label><input id="c-tel" name="tel" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="c-msg">ご相談内容</label><textarea id="c-msg" name="message" rows="5"></textarea></div>
+        <p>送信前に<a href="#privacy">個人情報の取り扱い</a>をご確認ください。</p>
+        <button type="submit" class="btn btn--primary">予約内容を送る</button>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="container cols">
+    <div><strong>白樺会計事務所</strong><p>福岡県福岡市中央区天神1-2-3</p></div>
+    <div><a href="#service">業務内容</a><br><a href="#fee">料金</a></div>
+    <div><a href="#company">事務所概要</a><br><a href="#privacy" id="privacy">プライバシーポリシー</a></div>
+  </div>
+</footer>
+</body>
+</html>

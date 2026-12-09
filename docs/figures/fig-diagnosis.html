@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400">
+<title>図: 診断つき Before / After（PC）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600&display=swap">
+<link rel="stylesheet" href="figures.css">
+<style>
+  body { width: 1400px; }
+  .fig { padding-inline: 40px; }
+
+  .cols {
+    display: grid;
+    grid-template-columns: 640px 640px;
+    justify-content: space-between;
+  }
+
+  .col-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .col-label {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+
+  .col-label strong {
+    margin-right: 10px;
+    font-size: 20px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+
+  .score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .score__num {
+    font-family: var(--serif);
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score__grade {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .score__detail {
+    margin-left: 4px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .col--before .score__num,
+  .col--before .score__grade { color: var(--issue); }
+
+  .col--after .score__num,
+  .col--after .score__grade { color: var(--fix); }
+
+  .frame {
+    position: relative;
+    width: 640px;
+    height: 820px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line-strong);
+  }
+
+  .frame iframe {
+    width: 1280px;
+    height: 1640px;
+    border: 0;
+    transform: scale(0.5);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .legend { margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="fig">
+  <header class="fig-head">
+    <h1 class="fig-title">AIが作った「綺麗なLP」を、測ってから直す</h1>
+    <p class="fig-sub">架空のLP「白樺ロースタリー」、PC 1280px。写真と文言は Before と After で同じです。</p>
+  </header>
+
+  <div class="cols">
+    <section class="col col--before">
+      <div class="col-head">
+        <p class="col-label"><strong>Before</strong>スキルなし（最新のAIの出力）</p>
+        <p class="score"><span class="score__num">78</span><span class="score__grade">B</span><span class="score__detail">要修正 5・注意 12</span></p>
+      </div>
+      <div class="frame" data-side="before">
+        <iframe src="../../demo/before/index.html" title="Before" scrolling="no"></iframe>
+        <div class="overlay"></div>
+      </div>
+      <ol class="legend">
+        <li><span class="pin pin--issue">1</span><span>写真は画面の<b>21%</b>。角丸の箱に収め、小さなカードを浮かせている</span></li>
+        <li><span class="pin pin--issue">2</span><span>見出しの「。」が全角幅のまま（実測 <b>1.02em</b>）</span></li>
+        <li><span class="pin pin--issue">3</span><span>実績の補助文字がコントラスト不足（<b>4.34:1</b>）、単位は <b>11.5px</b></span></li>
+        <li><span class="pin pin--issue">4</span><span>中央揃えの見出しと英字ラベルの組が<b>6回</b>続く</span></li>
+        <li><span class="pin pin--issue">5</span><span>同じ幅のカードを並べた群が<b>3か所</b></span></li>
+      </ol>
+    </section>
+
+    <section class="col col--after">
+      <div class="col-head">
+        <p class="col-label"><strong>After</strong>jp-ui-polish を適用</p>
+        <p class="score"><span class="score__num">99</span><span class="score__grade">A</span><span class="score__detail">要修正 0・注意 1</span></p>
+      </div>
+      <div class="frame" data-side="after">
+        <iframe src="../../demo/after/index.html" title="After" scrolling="no"></iframe>
+        <div class="overlay"></div>
+      </div>
+      <ol class="legend">
+        <li><span class="pin pin--fix">1</span><span>焙煎機の写真を画面幅いっぱいに（<b>86%</b>）</span></li>
+        <li><span class="pin pin--fix">2</span><span>読点・句点を約半角幅に詰める（実測 <b>0.54em</b>）</span></li>
+        <li><span class="pin pin--fix">3</span><span>実績を濃色の数値帯へ。文字は <b>4.5:1 以上・12px 以上</b></span></li>
+        <li><span class="pin pin--fix">4</span><span>見出しは左揃え。英字は小さな番号ラベルに</span></li>
+        <li><span class="pin pin--fix">5</span><span>カードをやめ、罫線で区切ったリストに組み替え</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="fig-note">スコアと実測値は同梱の計測スクリプト jp-ui-audit.js によるもの（1440px で計測、2026-12-09）。画面は 1280px 幅を 50% に縮小しています。</p>
+</div>
+
+<script>
+  // 印を置く要素。box: false は番号だけを置く
+  const MARKS = {
+    before: [
+      { n: 1, sel: '.hero-visual' },
+      { n: 2, sel: 'h1.hero-title', at: 'left' },
+      { n: 3, sel: 'dl.hero-stats' },
+      { n: 4, sel: '#problems .section-head' },
+      { n: 5, sel: '#problems .problem-grid' },
+    ],
+    after: [
+      { n: 1, sel: '.hero__media', box: false, at: 'center' },
+      { n: 2, sel: '.hero__title', at: 'left' },
+      { n: 3, sel: '.stats-band .stats' },
+      { n: 4, sel: '#problems .split__head' },
+      { n: 5, sel: '#problems .issue-list' },
+    ],
+  };
+  const SCALE = 0.5;
+  const PAD = 6;
+
+  function place(frame) {
+    const side = frame.dataset.side;
+    const doc = frame.querySelector('iframe').contentDocument;
+    const overlay = frame.querySelector('.overlay');
+    overlay.textContent = '';
+    for (const m of MARKS[side]) {
+      const el = doc.querySelector(m.sel);
+      if (!el) { console.warn('not found', side, m.sel); continue; }
+      const r = el.getBoundingClientRect();
+      const x = r.left * SCALE - PAD, y = r.top * SCALE - PAD;
+      const w = r.width * SCALE + PAD * 2, h = r.height * SCALE + PAD * 2;
+      if (m.box !== false) {
+        const b = document.createElement('div');
+        b.className = 'mark-box' + (side === 'after' ? ' mark-box--fix' : '');
+        Object.assign(b.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+        overlay.append(b);
+      }
+      const p = document.createElement('span');
+      p.className = 'pin mark-pin ' + (side === 'after' ? 'pin--fix' : 'pin--issue');
+      p.textContent = m.n;
+      // center: 要素の中央 / left: 枠の左辺の中央 / 既定: 枠の左上
+      const px = m.at === 'center' ? x + w / 2 - 13 : Math.max(4, x - 13);
+      const py = m.at === 'center' || m.at === 'left' ? y + h / 2 - 13 : Math.max(4, y - 13);
+      Object.assign(p.style, { left: px + 'px', top: py + 'px' });
+      overlay.append(p);
+    }
+  }
+
+  function settle(frame) {
+    const doc = frame.querySelector('iframe').contentDocument;
+    // 動きを止めて最終状態で撮る
+    const s = doc.createElement('style');
+    s.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+    doc.head.append(s);
+  }
+
+  window.addEventListener('load', async () => {
+    await document.fonts.ready;
+    const frames = [...document.querySelectorAll('.frame')];
+    frames.forEach(settle);
+    await new Promise(r => setTimeout(r, 1200));
+    frames.forEach(place);
+    document.documentElement.dataset.ready = '1';
+  });
+</script>
+</body>
+</html>

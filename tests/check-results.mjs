@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+// jp-ui-audit.js の出力（JSON）を tests/expected.json と照合する。
+// 使い方: node tests/check-results.mjs <結果JSONのフォルダ>
+//   フォルダには "<fixture名>-<幅>.json"（例: problems-1280.json）を置く。
+//   結果JSONの作り方は tests/README.md を参照。
+import { readFileSync, existsSync } from 'node:fs';
+import { join, basename, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dir = process.argv[2];
+if (!dir) {
+  console.error('使い方: node tests/check-results.mjs <結果JSONのフォルダ>');
+  process.exit(2);
+}
+const expected = JSON.parse(readFileSync(join(here, 'expected.json'), 'utf8'));
+let failed = 0;
+
+for (const c of expected.cases) {
+  const name = `${basename(c.fixture, '.html')}-${c.width}.json`;
+  const file = join(dir, name);
+  const label = `${c.fixture} @${c.width}px`;
+  if (!existsSync(file)) { console.log(`SKIP ${label}（${name} が無い）`); continue; }
+  const r = JSON.parse(readFileSync(file, 'utf8'));
+  if (r.error) { console.log(`FAIL ${label}: スクリプトが例外で停止 ${r.error}`); failed++; continue; }
+  const ids = new Set(r.findings.map((f) => f.id));
+  const errors = r.findings.filter((f) => f.severity === 'error');
+  const problems = [];
+  for (const id of c.mustDetect || []) if (!ids.has(id)) problems.push(`未検出: ${id}`);
+  for (const id of c.mustNotDetect || []) if (ids.has(id)) problems.push(`誤検出: ${id}`);
+  if (c.maxErrors !== undefined && errors.length > c.maxErrors) problems.push(`要修正が${errors.length}件（上限${c.maxErrors}）: ${errors.map((f) => f.id).join(', ')}`);
+  if (c.minTotal !== undefined && r.total < c.minTotal) problems.push(`総合${r.total}（下限${c.minTotal}）`);
+  if (c.maxTotal !== undefined && r.total > c.maxTotal) problems.push(`総合${r.total}（上限${c.maxTotal}）`);
+  if (c.minTemplateSignals !== undefined && r.templateSignals.count < c.minTemplateSignals) problems.push(`テンプレ兆候${r.templateSignals.count}（下限${c.minTemplateSignals}）`);
+  if (c.maxTemplateSignals !== undefined && r.templateSignals.count > c.maxTemplateSignals) problems.push(`テンプレ兆候${r.templateSignals.count}（上限${c.maxTemplateSignals}）`);
+  if (problems.length) { failed++; console.log(`FAIL ${label}\n  - ${problems.join('\n  - ')}`); }
+  else console.log(`PASS ${label}（総合 ${r.total}、指摘 ${r.findings.length}件）`);
+}
+process.exit(failed ? 1 : 0);

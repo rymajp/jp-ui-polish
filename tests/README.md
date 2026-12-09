@@ -1,0 +1,60 @@
+# jp-ui-audit.js の回帰テスト
+
+`skills/jp-ui-polish/scripts/jp-ui-audit.js` の検出が崩れていないかを確かめるためのテスト。2つの固定ページ（フィクスチャ）をブラウザで計測し、結果を `expected.json` と照合する。
+
+| ファイル | 内容 |
+|---|---|
+| `fixtures/problems.html` | わざと問題を詰め込んだページ（テンプレ部品、英語基準の組版、コントラスト不足、拡大禁止、ラベルの無いフォーム、出典のない No.1 表示など） |
+| `fixtures/clean.html` | 基準を満たすように作ったページ（誤検出が出ないことの確認用） |
+| `expected.json` | ケースごとの期待値。`mustDetect`（必ず出る指摘）、`mustNotDetect`（出てはいけない指摘）、`maxErrors`、総合スコアの範囲、テンプレ兆候の数 |
+| `check-results.mjs` | 結果JSONと期待値を照合して PASS / FAIL を出す |
+
+## 1. 結果JSONを作る
+
+1. リポジトリのルートを静的サーバーで配信する（スクリプトを `fetch` で読み込むため、`file://` ではなく `http://` で開く）。
+
+   ```bash
+   python -m http.server 8765
+   ```
+
+2. `expected.json` の各ケースの幅でフィクスチャを開く。`"mobile": true` のケースは、モバイル端末として（タッチ・デバイスピクセル比 2）表示する。**幅を設定してからページを読み込む**（読み込み後に幅を変えると、レイアウトのずれが CLS に数えられる）。
+
+   | ケース | URL | 幅 × 高さ |
+   |---|---|---|
+   | problems-1280 | `http://localhost:8765/tests/fixtures/problems.html` | 1280 × 800 |
+   | problems-375 | 同上 | 375 × 812（モバイル） |
+   | clean-1280 | `http://localhost:8765/tests/fixtures/clean.html` | 1280 × 800 |
+   | clean-375 | 同上 | 375 × 812（モバイル） |
+
+3. ページの文脈で次を評価し、返ってきたオブジェクトを `<フィクスチャ名>-<幅>.json`（例: `problems-1280.json`）として1つのフォルダに保存する。
+
+   ```js
+   (async () => {
+     window.__JP_UI_AUDIT_OPTS = { format: 'json' };
+     const src = await (await fetch('/skills/jp-ui-polish/scripts/jp-ui-audit.js', { cache: 'no-store' })).text();
+     return await eval(src);
+   })();
+   ```
+
+   Playwright なら、`browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor })` で幅を決めてから `page.goto()` し、`page.evaluate()` に上の式を渡して、戻り値を `JSON.stringify` して保存する。ほかのブラウザ自動化ツールでも、JavaScript を評価できれば同じ手順で作れる。
+
+## 2. 照合する
+
+```bash
+node tests/check-results.mjs <結果JSONを置いたフォルダ>
+```
+
+```text
+PASS fixtures/problems.html @1280px（総合 62、指摘 45件）
+PASS fixtures/problems.html @375px（総合 59、指摘 48件）
+PASS fixtures/clean.html @1280px（総合 99、指摘 1件）
+PASS fixtures/clean.html @375px（総合 98、指摘 4件）
+```
+
+結果JSONが無いケースは SKIP になる。1件でも FAIL があれば終了コードは 1。
+
+## 3. 検出ロジックを変えたとき
+
+- 新しい指摘IDを足したら、`problems.html` にその問題を再現する要素を足し、`expected.json` の `mustDetect` に加える。
+- 実際のページで誤検出を見つけたら、`clean.html` に同じ構造を足し、`mustNotDetect` に加える。
+- 指摘IDと直し方の対応表（`skills/jp-ui-polish/references/audit-script.md` の4章）も合わせて更新する。
