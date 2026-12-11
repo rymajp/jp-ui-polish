@@ -137,6 +137,7 @@
 
   .macro--before .macro__serif { font-feature-settings: normal; }
   .macro--after .macro__serif { font-feature-settings: "palt" 1; letter-spacing: 0.04em; }
+  .macro--after .jp-punct { letter-spacing: 0.12em; } /* デモの After と同じ（0.5em＋0.12em） */
   .macro--before .macro__sans { text-autospace: no-autospace; }
   .macro--after .macro__sans { text-autospace: normal; }
 
@@ -240,15 +241,15 @@
       <div>
         <p class="side-label side-label--after">After</p>
         <div class="macro macro--after">
-          <span class="macro__serif" data-glyph="、">一杯が、働く</span>
+          <span class="macro__serif" data-glyph="、">一杯が<span class="jp-punct">、</span>働く</span>
           <span class="macro__sans">焙煎後24時間</span>
         </div>
-        <p class="note">読点の送り幅 <b class="num js-glyph">—</b>（palt）。数字の前後に約1/8字のアキ（text-autospace）</p>
+        <p class="note">読点の送り幅 <b class="num js-glyph">—</b>（palt＋0.12em）。数字の前後に約1/8字のアキ（text-autospace）</p>
       </div>
     </div>
   </section>
 
-  <p class="fig-note">1〜3段目はデモのページそのものを表示。4段目はデモの CSS と同じ指定（palt、text-autospace）で描き直したもの。幅はブラウザでの実測値です。</p>
+  <p class="fig-note">1〜3段目はデモのページそのものを表示。4段目はデモの CSS と同じ指定（palt、約物の 0.12em、text-autospace）で描き直したもの。幅はブラウザでの実測値です。</p>
 </div>
 
 <script>

@@ -77,7 +77,7 @@
 
 ```text
 {
-  version: '2.0.0',                // 採点の基準の版。スコアは同じメジャー番号の中でだけ比べる
+  version: '2.0.1',                // 採点の基準の版。スコアは同じメジャー番号の中でだけ比べる
   total: 61,                       // 総合 = subtotal − criticalDeduction（0未満にはしない）
   subtotal: 71,                    // 10軸の加重平均（測れた軸だけ）
   criticalDeduction: 10,           // 重大の指摘による総合からの減点（5章）

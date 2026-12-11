@@ -140,6 +140,14 @@ h1, h2, h3 {
   letter-spacing: 0.03em;
 }
 
+/* 見出しの文中の読点・句点を送り幅 0.62em にそろえる（palt の 0.5em＋0.12em）。
+   見出し全体の letter-spacing は変えず、約物だけを <span class="jp-punct"> で包んで足す。
+   見出し末尾の句点は包まない。#problems の「コーヒーに、」はどの幅でも行末に来て、包むと
+   375px で 1行目に収まらず改行位置が変わるため包まない */
+.jp-punct {
+  letter-spacing: 0.12em;
+}
+
 /* 改行は word-break: normal ＋ overflow-wrap: anywhere ＋ line-break: strict（body）を基本にし、
    行幅いっぱいまで自然に流す。auto-phrase / text-wrap: pretty はリード・本文・H3 で行末に大きな空きを
    作るため使わない。短いキャッチ（H1・主要 H2）の2行バランスだけを HTML 側の .u-ib / .br-pc / .br-sp で守る */

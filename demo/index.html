@@ -501,7 +501,7 @@
       <ul>
         <li>対象: 白樺ロースタリー LP（<code>demo/before/index.html</code>・<code>styles.css</code>）／推定業種: 法人向け業務用コーヒー焙煎・導入サービス（専門サービスの紹介サイトと BtoB LP の中間。料金・導入事例・FAQ・会社概要を持つため、スキルの第1・第2優先の両方の観点で見た）</li>
         <li>第一印象: 生成り＋焙煎ブラウン＋深緑の配色、明朝の見出し、写真3枚と、一見モダンで清潔。ただし部品と構造がどのLPにもある型で、日本語の組版が英語基準のまま</li>
-        <li>自動計測（<code>skills/jp-ui-polish/scripts/jp-ui-audit.js</code>、各幅で再読み込みしてから実行。スコアは自動計測の範囲の目安）:</li>
+        <li>自動計測（<code>skills/jp-ui-polish/scripts/jp-ui-audit.js</code>、v2.0.0 の採点。各幅で再読み込みしてから実行。スコアは自動計測の範囲の目安で、重大の指摘はどの幅でも0件）:</li>
       </ul>
       <div class="table-wrap">
         <table class="table-verdict">
@@ -509,9 +509,9 @@
             <tr><th scope="col">幅</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">要修正 / 注意</th></tr>
           </thead>
           <tbody>
-            <tr><td>1440px</td><td>78（B）</td><td>99（A）</td><td>5 / 12 → 0 / 1</td></tr>
+            <tr><td>1440px</td><td>79（B）</td><td>99（A）</td><td>5 / 12 → 0 / 1</td></tr>
             <tr><td>768px</td><td>81（B）</td><td>99（A）</td><td>4 / 11 → 0 / 2</td></tr>
-            <tr><td>375px</td><td>80（B）</td><td>98（A）</td><td>5 / 9 → 0 / 3</td></tr>
+            <tr><td>375px</td><td>80（B）</td><td>99（A）</td><td>5 / 10 → 0 / 2</td></tr>
           </tbody>
         </table>
       </div>
@@ -523,7 +523,7 @@
           <tbody>
             <tr><td>構造・構図</td><td>52</td><td>95</td><td>均等カードの群 3か所 → 0、中央揃えH2 6個 → 0、英字ラベル付きの中央見出し 6 → 0、ファーストビューの写真面積 21% → 86%</td></tr>
             <tr><td>部品・細部</td><td>59</td><td>100</td><td>箱入りアイコン・イニシャル 7個 → 0、写真の浮き小カード 1 → 0、角丸12px以上の写真 3枚 → 0、発光の影 → 0</td></tr>
-            <tr><td>日本語タイポグラフィ</td><td>67</td><td>100</td><td>見出しの読点・句点の幅 1.02em → 0.54em、12px未満の和文 → 0、注記 13px・87字/行 → 14px・38em</td></tr>
+            <tr><td>日本語タイポグラフィ</td><td>68</td><td>100</td><td>見出しの文中の読点・句点の送り幅 1.02em → 0.62em、12px未満の和文 → 0、注記 13px・87字/行 → 14px・38em</td></tr>
             <tr><td>改行・レスポンシブ</td><td>90（375px 56）</td><td>100（375px 95）</td><td>375px の見出しの孤立「る。」「に、」「か？」→ 0、禁則・語の分断 → 誤検出1件のみ（下記「基準の例外」）</td></tr>
             <tr><td>アクセシビリティ</td><td>76</td><td>100</td><td>コントラスト不足 17件（最小 4.34:1）→ 0</td></tr>
             <tr><td>配色・導線・信頼・性能</td><td>93〜100</td><td>100</td><td>ファーストビューの塗りボタン 2個 → 1個</td></tr>
@@ -611,7 +611,7 @@
       <h4>日本語タイポグラフィ</h4>
       <ul>
         <li>書体: 見出しは約物8字（、。（）「」・？）だけの Noto Serif JP サブセットを先頭に置いた Shippori Mincho（500・600）、本文と UI は Noto Sans JP（400・500・700）。数字も明朝で組み <code>tabular-nums</code></li>
-        <li>読点のアキ: Google Fonts 版の Shippori Mincho は読点に palt が効かないため、約物サブセットで描画。実測で全見出しの読点幅が 1em → 約0.5em（ヒーローの見出しは 1.02em → 0.54em）</li>
+        <li>読点のアキ: Google Fonts 版の Shippori Mincho は読点に palt が効かないため、約物サブセットで描画。実測で全見出しの読点幅が 1em → 約0.5em。そのうえで文中の読点・句点だけを <code>&lt;span class="jp-punct"&gt;</code>（<code>letter-spacing: 0.12em</code>）で包み、送り幅を 0.62em にそろえた（ヒーローの見出しの読点は 1.02em → 0.62em）。見出し末尾の句点と、どの幅でも行末に来て包むと 375px で改行位置が変わるお悩みの見出しの「コーヒーに、」は包まない</li>
         <li>palt: H1〜H3、リード、ナビ、ボタン、極小インデックス、FAQ の質問に適用。本文・回答・引用には適用しない</li>
         <li>line-height: H1 1.45（SP 1.5）、H2 1.48、H3 1.55〜1.6、本文 1.88、回答・引用 1.95、キャプション 1.6</li>
         <li>3段スケール: 極小インデックス 12px / 見出し H1 26〜44px・H2 24〜38px / 本文 15〜16px。数値帯の数字 <code>clamp(2.5rem, 2rem + 2vw, 3.75rem)</code>、単位は数字の0.42em</li>
@@ -653,7 +653,7 @@
         <li>均等3カラムのカードの連続なし</li>
         <li>ロゴ・色相・写真・セクション構成を維持</li>
         <li>見出し・本文・料金・FAQ・CTA の文言は Before と同一（装飾記号の除去のみ）</li>
-        <li>読点の幅 約0.5em（全見出しで実測）</li>
+        <li>見出しの文中の読点・句点の送り幅 0.62em（全見出しで実測）</li>
         <li>角丸は2pxの1種類、影0件、ピル0件</li>
         <li>濃色面: 数値帯と最終CTAの2か所＋フッター</li>
         <li>料金・電話番号・受付時間・実績数値に <code>tabular-nums</code></li>

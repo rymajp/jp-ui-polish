@@ -154,6 +154,14 @@
   }
 
   .r__val b { color: var(--ink); }
+  .r__na {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--muted);
+  }
 
   .grid-lines {
     position: absolute;
@@ -219,21 +227,21 @@
 <div class="fig">
   <header class="fig-head">
     <h1 class="fig-title">見た目の印象ではなく、実測で判定する</h1>
-    <p class="fig-sub">同梱の jp-ui-audit.js で、Before と After を同じ条件で計測（2026-12-09）</p>
+    <p class="fig-sub">同梱の jp-ui-audit.js（v2.0.0）で、Before と After を同じ条件で計測（2026-12-11）</p>
   </header>
 
   <div class="top">
     <section>
       <h2 class="block-title">総合スコア（1440px）</h2>
       <div class="total">
-        <p class="total__nums"><span class="total__num total__num--before">78</span><span class="total__arrow">→</span><span class="total__num total__num--after">99</span></p>
+        <p class="total__nums"><span class="total__num total__num--before">79</span><span class="total__arrow">→</span><span class="total__num total__num--after">99</span></p>
         <p class="total__grade"><b>B</b> → <b>A</b>　要修正 5 → 0、注意 12 → 1</p>
         <table class="mini">
           <thead><tr><th>幅</th><th>Before</th><th>After</th></tr></thead>
           <tbody>
-            <tr><td>1440px</td><td>78（B）</td><td>99（A）</td></tr>
+            <tr><td>1440px</td><td>79（B）</td><td>99（A）</td></tr>
             <tr><td>768px</td><td>81（B）</td><td>99（A）</td></tr>
-            <tr><td>375px</td><td>80（B）</td><td>98（A）</td></tr>
+            <tr><td>375px</td><td>80（B）</td><td>99（A）</td></tr>
             <tr><td>テンプレの兆候</td><td>6項目中 4</td><td>0</td></tr>
           </tbody>
         </table>
@@ -258,7 +266,7 @@
       <thead><tr><th>軸</th><th>検出内容</th><th>根拠の区分</th><th>Before</th><th>After</th></tr></thead>
       <tbody>
         <tr><td class="axis">アクセシビリティ</td><td>文字のコントラスト不足（WCAG 1.4.3）</td><td class="tier">［規格］</td><td class="before">17件（最小 4.34:1）</td><td class="after">0件</td></tr>
-        <tr><td class="axis">日本語タイポグラフィ</td><td>見出しの読点・句点が全角幅のまま</td><td class="tier">［規格］＋［慣行］</td><td class="before">1.02em</td><td class="after">0.54em</td></tr>
+        <tr><td class="axis">日本語タイポグラフィ</td><td>見出しの読点・句点が全角幅のまま</td><td class="tier">［規格］＋［慣行］</td><td class="before">1.02em</td><td class="after">0.62em</td></tr>
         <tr><td class="axis">日本語タイポグラフィ</td><td>12px 未満の日本語</td><td class="tier">［公的］＋［研究］</td><td class="before">11.5px</td><td class="after">なし</td></tr>
         <tr><td class="axis">改行・レスポンシブ</td><td>見出しの最終行が1〜2字だけ（375px）</td><td class="tier">［研究］</td><td class="before">3件</td><td class="after">0件</td></tr>
         <tr><td class="axis">構造・構図</td><td>同じ幅のカードを並べた群</td><td class="tier">［調査］</td><td class="before">3か所</td><td class="after">0か所</td></tr>
@@ -266,21 +274,21 @@
         <tr><td class="axis">部品・細部</td><td>写真に浮かせた小カード</td><td class="tier">［慣行］</td><td class="before">1個</td><td class="after">0個</td></tr>
       </tbody>
     </table>
-    <p class="fig-note">根拠の区分は、規格・仕様／査読研究／公的ガイドライン／業界調査／実務慣行の5つ。ルールごとの出典は skills/jp-ui-polish/references/evidence.md にまとめています。読点の幅は 375px での実測です。</p>
+    <p class="fig-note">根拠の区分は、規格・仕様／査読研究／公的ガイドライン／業界調査／実務慣行の5つ。ルールごとの出典は skills/jp-ui-polish/references/evidence.md にまとめています。<br>読点の幅と 12px 未満の日本語は 375px での実測です。フォームの軸は、デモに入力欄が無いため「対象なし」として総合スコアから外れます。</p>
   </section>
 </div>
 
 <script>
-  // jp-ui-audit.js の出力（demo を 1440×900 で計測、2026-12-09）から転記
+  // jp-ui-audit.js v2.0.0 の出力（demo を 1440×900 で計測、2026-12-11）から転記。null は「対象なし」
   const AXES = [
     ['構造・構図', 52, 95],
     ['配色・トーン', 93, 100],
     ['部品・細部', 59, 100],
-    ['日本語タイポグラフィ', 67, 100],
+    ['日本語タイポグラフィ', 68, 100],
     ['改行・レスポンシブ', 90, 100],
     ['アクセシビリティ', 76, 100],
     ['導線・操作', 94, 100],
-    ['フォーム', 100, 100],
+    ['フォーム', null, null],
     ['信頼・表示', 100, 100],
     ['表示性能', 100, 100],
   ];
@@ -291,6 +299,13 @@
   for (const [label, b, a] of AXES) {
     const li = document.createElement('li');
     li.className = 'r';
+    if (b === null) {
+      li.innerHTML = `<span class="r__label">${label}</span>
+        <span class="r__track"><span class="r__na">入力欄が無いため対象外</span></span>
+        <span class="r__val">対象なし</span>`;
+      rows.append(li);
+      continue;
+    }
     li.innerHTML = `<span class="r__label">${label}</span>
       <span class="r__track">
         <span class="r__line" style="left:${pos(Math.min(a, b))};width:calc(${pos(Math.max(a, b))} - ${pos(Math.min(a, b))})"></span>

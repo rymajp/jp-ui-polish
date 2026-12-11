@@ -1337,7 +1337,7 @@
 
   const result = {
     tool: 'jp-ui-audit',
-    version: '2.0.0', // リリースのタグ（v2.0.0）と CHANGELOG.md の版と同じ番号にする
+    version: '2.0.1', // リリースのタグ（v2.0.1）と CHANGELOG.md の版と同じ番号にする
     url: location.href,
     viewport: { width: VW, height: VH, dpr: window.devicePixelRatio || 1, mode: IS_SP ? 'sp' : IS_PC ? 'pc' : 'tablet' },
     pageType,
