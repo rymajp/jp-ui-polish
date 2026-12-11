@@ -1,10 +1,11 @@
 {
-  "description": "jp-ui-audit.js の回帰テスト。mustDetect は必ず検出されるべき指摘ID、mustNotDetect は出てはいけない指摘ID、maxErrors は要修正（error）の上限、minTotal / maxTotal は総合スコアの範囲、coverage は軸ごとの測定範囲（measured / partial / unmeasured / none）。",
+  "description": "jp-ui-audit.js の回帰テスト。mustDetect は必ず検出されるべき指摘ID、mustNotDetect は出てはいけない指摘ID、maxCriticals / minCriticals は重大（critical）の件数の範囲、maxErrors は要修正（error）の上限、minTotal / maxTotal は総合スコアの範囲、coverage は軸ごとの測定範囲（measured / partial / unmeasured / none）。重大があるケースでは、総合が軸の平均より下がっていることも確かめる。",
   "cases": [
     {
       "fixture": "fixtures/problems.html",
       "width": 1280,
-      "maxTotal": 75,
+      "maxTotal": 60,
+      "minCriticals": 1,
       "minTemplateSignals": 5,
       "mustDetect": [
         "equal-grid-repeat",
@@ -17,6 +18,7 @@
         "negative-tracking",
         "measure-long",
         "no-ja-font",
+        "contrast-severe",
         "contrast",
         "img-alt",
         "zoom-disabled",
@@ -54,14 +56,17 @@
       "fixture": "fixtures/problems.html",
       "width": 375,
       "mobile": true,
-      "maxTotal": 75,
+      "maxTotal": 50,
+      "minCriticals": 2,
       "mustDetect": [
         "orphan-heading",
         "target-24",
         "ios-zoom",
+        "contrast-severe",
         "contrast",
         "no-label",
         "table-hidden-columns",
+        "table-edge-cut",
         "placeholder-text",
         "no-privacy-link"
       ]
@@ -70,11 +75,13 @@
       "fixture": "fixtures/clean.html",
       "width": 1280,
       "minTotal": 90,
+      "maxCriticals": 0,
       "maxErrors": 0,
       "maxTemplateSignals": 0,
       "mustNotDetect": [
         "no-ja-font",
         "contrast",
+        "contrast-severe",
         "focus-hidden",
         "autocomplete",
         "no-label",
@@ -100,15 +107,18 @@
       "width": 375,
       "mobile": true,
       "minTotal": 90,
+      "maxCriticals": 0,
       "maxErrors": 0,
       "mustNotDetect": [
         "horizontal-overflow",
         "orphan-heading",
         "contrast",
+        "contrast-severe",
         "target-24",
         "cls",
         "table-hidden-columns",
         "table-clipped",
+        "table-edge-cut",
         "number-unit-split",
         "early-break",
         "punctuation-gap",
@@ -118,6 +128,7 @@
     {
       "fixture": "fixtures/embed-form.html",
       "width": 1280,
+      "maxCriticals": 0,
       "maxErrors": 0,
       "mustDetect": [
         "form-embed-unmeasured"

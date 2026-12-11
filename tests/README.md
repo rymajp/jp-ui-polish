@@ -4,10 +4,10 @@
 
 | ファイル | 内容 |
 |---|---|
-| `fixtures/problems.html` | わざと問題を詰め込んだページ（テンプレ部品、英語基準の組版、palt が効かない書体の見出し、横スクロールの枠で列が隠れる表、【要確認】の枠、コントラスト不足、拡大禁止、ラベルの無いフォーム、出典のない No.1 表示など） |
+| `fixtures/problems.html` | わざと問題を詰め込んだページ（テンプレ部品、英語基準の組版、palt が効かない書体の見出し、横スクロールの枠で列が隠れる表と右端の列だけ切れる表、【要確認】の枠、コントラスト不足、拡大禁止、ラベルの無いフォーム、出典のない No.1 表示など） |
 | `fixtures/clean.html` | 基準を満たすように作ったページ（誤検出が出ないことの確認用。0.62em の約物、`<small>` の単位つきの大きな価格、01〜03 の通し番号、蛍光ペン風のマーカーを含む） |
 | `fixtures/embed-form.html` | フォームが埋め込み（iframe）だけのページ（フォーム軸が「測定不可」になり、点が付かないことの確認用。外部には接続しない） |
-| `expected.json` | ケースごとの期待値。`mustDetect`（必ず出る指摘）、`mustNotDetect`（出てはいけない指摘）、`maxErrors`、総合スコアの範囲、テンプレ兆候の数、`coverage`（軸ごとの測定範囲） |
+| `expected.json` | ケースごとの期待値。`mustDetect`（必ず出る指摘）、`mustNotDetect`（出てはいけない指摘）、`maxCriticals` / `minCriticals`（重大の件数）、`maxErrors`（要修正の件数）、総合スコアの範囲、テンプレ兆候の数、`coverage`（軸ごとの測定範囲） |
 | `check-results.mjs` | 結果JSONと期待値を照合して PASS / FAIL を出す |
 
 ## 1. 結果JSONを作る
@@ -51,14 +51,14 @@ node tests/check-results.mjs <結果JSONを置いたフォルダ>
 ```
 
 ```text
-PASS fixtures/problems.html @1280px（総合 60、指摘 48件）
-PASS fixtures/problems.html @375px（総合 56、指摘 52件）
+PASS fixtures/problems.html @1280px（総合 47＝軸の平均 58 − 重大 11、指摘 49件）
+PASS fixtures/problems.html @375px（総合 32＝軸の平均 53 − 重大 21、指摘 54件）
 PASS fixtures/clean.html @1280px（総合 100、指摘 0件）
 PASS fixtures/clean.html @375px（総合 99、指摘 3件）
 PASS fixtures/embed-form.html @1280px（総合 99、指摘 3件）
 ```
 
-結果JSONが無いケースは SKIP になる。1件でも FAIL があれば終了コードは 1。
+結果JSONが無いケースは SKIP になる。1件でも FAIL があれば終了コードは 1。重大の指摘があるケースでは、総合が軸の平均（`subtotal`）より下がっていることも確かめる。
 
 ## 3. 検出ロジックを変えたとき
 

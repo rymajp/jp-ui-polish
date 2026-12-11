@@ -40,6 +40,8 @@
   .hours-wrap { overflow-x: auto; }
   .hours { width: 100%; min-width: 560px; border-collapse: collapse; }
   .hours th, .hours td { padding: 12px 8px; border-bottom: 1px solid #ddd; text-align: center; }
+  .course-wrap { overflow-x: auto; }
+  .course { width: calc(100% + 40px); table-layout: fixed; border-collapse: collapse; } /* 隠れる列はないが、右端の列が40px切れる */
 </style>
 </head>
 <body>
@@ -96,6 +98,12 @@
         <table class="hours">
           <thead><tr><th>時間</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>日・祝</th></tr></thead>
           <tbody><tr><td>9:00〜18:00</td><td>○</td><td>○</td><td>○</td><td>休</td><td>○</td><td>○</td><td>休</td></tr></tbody>
+        </table>
+      </div>
+      <div class="course-wrap">
+        <table class="course">
+          <thead><tr><th>コース</th><th>所要時間</th><th>備考</th></tr></thead>
+          <tbody><tr><td>初回</td><td>60分</td><td>問診あり</td></tr></tbody>
         </table>
       </div>
       <span class="icon-only" role="button" tabindex="0"></span>

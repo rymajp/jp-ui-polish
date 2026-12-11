@@ -901,7 +901,7 @@
       const scrollable = /auto|scroll/.test(s.overflowX);
       hiddenTables.push({
         el: t, scrollable, share: outside / tr.width, hiddenCols: hidden.length, cols: cells.length,
-        sample: { selector: selectorOf(t), text: trunc(fullText(t), 30), value: `表 ${Math.round(tr.width)}px / 表示枠 ${p.clientWidth}px、表の${Math.round((outside / tr.width) * 100)}%が枠の外。${cells.length}列中${hidden.length}列が見えない${names.length ? `（${names.join('、')}）` : ''}${partial.length ? `。${partial.length}列は途中で切れている（${partial.map(({ i }) => nameOf(i)).filter(Boolean).join('、')}）` : ''}${scrollable ? '' : '。スクロールもできない'}` },
+        sample: { selector: selectorOf(t), text: trunc(fullText(t), 30), value: `表 ${Math.round(tr.width)}px / 表示枠 ${p.clientWidth}px、表の${Math.round((outside / tr.width) * 100)}%が枠の外。${hidden.length ? `${cells.length}列中${hidden.length}列が見えない` : `${cells.length}列とも半分以上は見えている`}${names.length ? `（${names.join('、')}）` : ''}${partial.length ? `。${partial.length}列は途中で切れている（${partial.map(({ i }) => nameOf(i)).filter(Boolean).join('、')}）` : ''}${scrollable ? '' : '。スクロールもできない'}` },
       });
       break;
     }
@@ -909,8 +909,12 @@
   metrics.hiddenTables = hiddenTables.map((h) => ({ ...h.sample, share: round(h.share), hiddenCols: h.hiddenCols, cols: h.cols, scrollable: h.scrollable }));
   const clippedTables = hiddenTables.filter((h) => !h.scrollable);
   const scrollTables = hiddenTables.filter((h) => h.scrollable);
-  if (clippedTables.length) add('linebreak', 'table-clipped', 'error', `表の右側が枠で切り取られ、スクロールしても読めない（${VW}px）`, clippedTables.map((h) => h.sample));
-  if (scrollTables.length) add('linebreak', 'table-hidden-columns', 'warn', `表が横スクロールの枠に入り、右側の列が最初の表示で見えていない（${VW}px。休みの曜日などを見落とされる。縦に組み替えるか、画面幅に収める）`, scrollTables.map((h) => h.sample));
+  // 列ごと見えない表は、休みの曜日や料金のような大事な情報を読み落とさせるので重大。切り取られてスクロールもできない表も重大。
+  // スクロールできて右端の列が途中で切れているだけなら、続きがあることを示す手がかりにもなる（usability-and-performance.md 2-3-1）ので参考に留める
+  if (clippedTables.length) add('linebreak', 'table-clipped', 'critical', `表の右側が枠で切り取られ、スクロールしても読めない（${VW}px）`, clippedTables.map((h) => h.sample));
+  const colsHidden = scrollTables.filter((h) => h.hiddenCols > 0), edgeCut = scrollTables.filter((h) => !h.hiddenCols);
+  if (colsHidden.length) add('linebreak', 'table-hidden-columns', 'critical', `表が横スクロールの枠に入り、右側の列が最初の表示で見えていない（${VW}px。休みの曜日などを見落とされる。縦に組み替えるか、画面幅に収める）`, colsHidden.map((h) => h.sample));
+  if (edgeCut.length) add('linebreak', 'table-edge-cut', 'info', `表が横スクロールの枠に入り、右端の列が途中で切れている（${VW}px。隠れた列はない。横にスクロールできる文言や最初の列の固定があるかを目視で確かめる）`, edgeCut.map((h) => h.sample));
 
   // 兆候6
   if (tightHeadings.length || negTracking.length || wideComma.length || orphanHead.length) {
@@ -920,7 +924,7 @@
   // ---------------------------------------------------------------------------
   // 5. アクセシビリティ
   // ---------------------------------------------------------------------------
-  const lowContrast = [], unknownContrast = [];
+  const lowContrast = [], severeContrast = [], unknownContrast = []; // severe: 大きな文字の基準 3:1 も下回る
   for (const el of textElements) {
     const s = cs(el);
     const fg = parseColor(s.color);
@@ -937,9 +941,13 @@
     const worst = checks.reduce((a, x) => (x.rt < a.rt ? x : a));
     if (bg.stops && worst.rt < need && checks.some((x) => x.rt >= need)) { unknownContrast.push(el); continue; }
     const ratio = worst.rt;
-    if (ratio < need) lowContrast.push({ selector: selectorOf(el), text: trunc(ownText(el)), value: `${round(ratio)}:1（必要 ${need}:1、${hex(worst.f)} / ${hex(worst.b)}${bg.stops ? '、グラデーションの色' : ''}）` });
+    // 01・02・STEP 3 のような通し番号だけの文字は順番しか伝えないので、薄くても重大にはしない（要修正には数える）
+    const ordinalOnly = /^(?:step|no\.?|#)?\s*\d{1,2}\.?$/i.test(ownText(el).trim());
+    if (ratio < need) (ratio < 3 && !ordinalOnly ? severeContrast : lowContrast).push({ selector: selectorOf(el), text: trunc(ownText(el)), value: `${round(ratio)}:1（必要 ${need}:1、${hex(worst.f)} / ${hex(worst.b)}${bg.stops ? '、グラデーションの色' : ''}）` });
   }
-  metrics.contrast = { failing: lowContrast.length, onImage: unknownContrast.length };
+  metrics.contrast = { failing: lowContrast.length + severeContrast.length, severe: severeContrast.length, onImage: unknownContrast.length };
+  // 3:1 未満は大きな文字の基準も満たさず、弱視の人や屋外のスマホでは読めない。どの文字が大事かは自動では分からないので、比だけで重大にする
+  if (severeContrast.length) add('a11y', 'contrast-severe', 'critical', `文字のコントラストが3:1未満で、読めない人が出る文字が${severeContrast.length}件（WCAG 1.4.3。大きな文字の基準も下回る）`, severeContrast);
   if (lowContrast.length) add('a11y', 'contrast', 'error', `文字のコントラスト不足が${lowContrast.length}件（WCAG 1.4.3）`, lowContrast);
   if (unknownContrast.length) add('a11y', 'contrast-on-image', 'info', `写真の上、または色によって基準を割るグラデーションの上の文字が${unknownContrast.length}件（自動判定できないため目視で確認）`, unknownContrast);
 
@@ -1293,7 +1301,11 @@
   // ---------------------------------------------------------------------------
   // 採点（自動計測できた範囲のスコア。目視の判断は含まない）
   // ---------------------------------------------------------------------------
-  const PENALTY = { error: [12, 3, 24], warn: [5, 1, 10], info: [0, 0, 0] }; // [基本, 追加1件ごと, 上限]
+  // 重さは4段階。critical（重大）: 読む人が大事な情報（営業日・料金・連絡先・予約など）を得られない、または操作を完了できない。
+  // error（要修正）: 基準に反し直すべきだが、情報は得られる。warn（注意）: 品質を下げる。info（参考）: 目視で確かめる材料。見た目の好みは重大にしない
+  const PENALTY = { critical: [15, 3, 30], error: [12, 3, 24], warn: [5, 1, 10], info: [0, 0, 0] }; // 軸の減点 [基本, 追加1件ごと, 上限]
+  // 重大は軸の点に加えて総合からも引く。10軸の加重平均では1軸の減点が約1/8に薄まり、重大な欠陥があっても総合がほとんど動かないため
+  const CRITICAL_TOTAL = [10, 1, 15], CRITICAL_TOTAL_CAP = 40; // 総合の減点 [基本, 追加1件ごと, 1指摘の上限]、合計の上限
   // 測れた範囲: measured（全部測れた）/ partial（一部だけ測れた。測れた分で採点）/ unmeasured（測定不可。点を付けず総合から外す）/ none（対象なし）
   // 測れない部分を満点にも0点にもしない。満点にすると確かめていない所を合格と言うことになり、0点にすると埋め込みを使うだけで点が下がる
   const COVERAGE = {
@@ -1311,12 +1323,16 @@
     scores[axis] = {
       label: AXES[axis], score: scored ? s : null, grade: scored ? (s >= 90 ? 'A' : s >= 75 ? 'B' : s >= 60 ? 'C' : s >= 40 ? 'D' : 'E') : '-',
       coverage: cov.coverage, note: cov.note,
-      errors: fs.filter((f) => f.severity === 'error').length, warns: fs.filter((f) => f.severity === 'warn').length,
+      criticals: fs.filter((f) => f.severity === 'critical').length, errors: fs.filter((f) => f.severity === 'error').length, warns: fs.filter((f) => f.severity === 'warn').length,
     };
   }
   const WEIGHT = { structure: 1.2, color: 1, components: 1, typography: 1.2, linebreak: 1, a11y: 1.2, interaction: 1, forms: scores.forms.score === null ? 0 : 0.8, trust: 0.6, performance: 0.6 };
   const wsum = Object.values(WEIGHT).reduce((a, b) => a + b, 0);
-  const total = Math.round(Object.keys(AXES).reduce((a, k) => a + (scores[k].score || 0) * WEIGHT[k], 0) / wsum);
+  const subtotal = Object.keys(AXES).reduce((a, k) => a + (scores[k].score || 0) * WEIGHT[k], 0) / wsum;
+  // 重大の総合減点は測れた軸の指摘だけで数える（測定不可の軸は総合から外しているため）
+  const criticalFindings = findings.filter((f) => f.severity === 'critical' && scores[f.axis].score !== null);
+  const criticalDeduction = Math.min(CRITICAL_TOTAL_CAP, criticalFindings.reduce((a, f) => a + Math.min(CRITICAL_TOTAL[2], CRITICAL_TOTAL[0] + CRITICAL_TOTAL[1] * (Math.min(f.count, 6) - 1)), 0));
+  const total = Math.max(0, Math.round(subtotal - criticalDeduction));
   const coverageNotes = Object.keys(AXES).filter((k) => scores[k].coverage === 'unmeasured' || scores[k].coverage === 'partial').map((k) => `${AXES[k]}: ${scores[k].coverage === 'unmeasured' ? '測定不可' : '一部のみ測定'}（${scores[k].note}）`);
 
   const result = {
@@ -1326,27 +1342,29 @@
     viewport: { width: VW, height: VH, dpr: window.devicePixelRatio || 1, mode: IS_SP ? 'sp' : IS_PC ? 'pc' : 'tablet' },
     pageType,
     total,
+    subtotal: Math.round(subtotal),
+    criticalDeduction,
     scores,
     coverage: coverageNotes,
     templateSignals: { count: tplSignals.length, of: 6, items: tplSignals.sort((a, b) => a.no - b.no) },
     wireframeSignals: { count: wfSignals.length, of: 7, items: wfSignals },
-    findings: findings.sort((a, b) => ({ error: 0, warn: 1, info: 2 }[a.severity] - { error: 0, warn: 1, info: 2 }[b.severity])),
+    findings: findings.sort((a, b) => ({ critical: 0, error: 1, warn: 2, info: 3 }[a.severity] - { critical: 0, error: 1, warn: 2, info: 3 }[b.severity])),
     metrics,
     note: '自動計測で分かる兆候のスコア。構図の良し悪し、写真の質、コピー、ブランド適合は含まない。最終判断は目視と SKILL.md の基準で行う。',
   };
 
   if (OPT.format !== 'json') {
-    const mark = { error: '要修正', warn: '注意', info: '参考' };
+    const mark = { critical: '重大', error: '要修正', warn: '注意', info: '参考' };
     const lines = [];
-    lines.push(`## jp-ui-audit ${result.version}（${VW}px / ${result.viewport.mode}）：総合 ${total}`);
+    lines.push(`## jp-ui-audit ${result.version}（${VW}px / ${result.viewport.mode}）：総合 ${total}${criticalDeduction ? `（軸の平均 ${result.subtotal} − 重大 ${criticalFindings.length}件で ${criticalDeduction}）` : ''}`);
     lines.push('');
-    lines.push('| 軸 | スコア | 要修正 | 注意 |');
-    lines.push('|---|---|---|---|');
+    lines.push('| 軸 | スコア | 重大 | 要修正 | 注意 |');
+    lines.push('|---|---|---|---|---|');
     for (const k of Object.keys(AXES)) {
       const sc = scores[k];
       if (sc.coverage === 'none') continue;
       const cell = sc.score === null ? `測定不可（${sc.note}）` : `${sc.score}（${sc.grade}）${sc.coverage === 'partial' ? `、一部のみ測定（${sc.note}）` : ''}`;
-      lines.push(`| ${AXES[k]} | ${cell} | ${sc.errors} | ${sc.warns} |`);
+      lines.push(`| ${AXES[k]} | ${cell} | ${sc.criticals} | ${sc.errors} | ${sc.warns} |`);
     }
     lines.push('');
     if (coverageNotes.length) { lines.push(`- 測れなかった範囲（その部分は総合スコアに含まない）: ${coverageNotes.join(' / ')}`); lines.push(''); }

@@ -24,10 +24,15 @@ for (const c of expected.cases) {
   const r = JSON.parse(readFileSync(file, 'utf8'));
   if (r.error) { console.log(`FAIL ${label}: スクリプトが例外で停止 ${r.error}`); failed++; continue; }
   const ids = new Set(r.findings.map((f) => f.id));
+  const criticals = r.findings.filter((f) => f.severity === 'critical');
   const errors = r.findings.filter((f) => f.severity === 'error');
   const problems = [];
   for (const id of c.mustDetect || []) if (!ids.has(id)) problems.push(`未検出: ${id}`);
   for (const id of c.mustNotDetect || []) if (ids.has(id)) problems.push(`誤検出: ${id}`);
+  if (c.maxCriticals !== undefined && criticals.length > c.maxCriticals) problems.push(`重大が${criticals.length}件（上限${c.maxCriticals}）: ${criticals.map((f) => f.id).join(', ')}`);
+  if (c.minCriticals !== undefined && criticals.length < c.minCriticals) problems.push(`重大が${criticals.length}件（下限${c.minCriticals}）`);
+  // 重大があれば総合から引かれている（測定不可の軸の指摘を除く）
+  if (criticals.some((f) => r.scores[f.axis] && r.scores[f.axis].score !== null) && !(r.criticalDeduction > 0 && r.total < r.subtotal)) problems.push(`重大があるのに総合が下がっていない（軸の平均 ${r.subtotal}、総合 ${r.total}、重大の減点 ${r.criticalDeduction}）`);
   if (c.maxErrors !== undefined && errors.length > c.maxErrors) problems.push(`要修正が${errors.length}件（上限${c.maxErrors}）: ${errors.map((f) => f.id).join(', ')}`);
   if (c.minTotal !== undefined && r.total < c.minTotal) problems.push(`総合${r.total}（下限${c.minTotal}）`);
   if (c.maxTotal !== undefined && r.total > c.maxTotal) problems.push(`総合${r.total}（上限${c.maxTotal}）`);
@@ -39,6 +44,6 @@ for (const c of expected.cases) {
     else if (want === 'unmeasured' && sc.score !== null) problems.push(`${axis} が測定不可なのに点が付いている（${sc.score}）`);
   }
   if (problems.length) { failed++; console.log(`FAIL ${label}\n  - ${problems.join('\n  - ')}`); }
-  else console.log(`PASS ${label}（総合 ${r.total}、指摘 ${r.findings.length}件）`);
+  else console.log(`PASS ${label}（総合 ${r.total}${r.criticalDeduction ? `＝軸の平均 ${r.subtotal} − 重大 ${r.criticalDeduction}` : ''}、指摘 ${r.findings.length}件）`);
 }
 process.exit(failed ? 1 : 0);
