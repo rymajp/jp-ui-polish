@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>検証用: 埋め込みフォームだけのページ</title>
+<style>
+  /* jp-ui-audit の測定範囲テスト用。フォームは iframe の埋め込みだけで、中は測れない */
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; line-height: 1.85; color: #2b2723; background: #faf8f4; }
+  main { max-width: 760px; margin: 0 auto; padding: 4rem 1.25rem; }
+  h1 { font-size: 2rem; line-height: 1.45; margin: 0 0 1rem; }
+  h2 { font-size: 1.5rem; line-height: 1.5; margin: 3rem 0 1rem; }
+  iframe { display: block; width: 100%; height: 560px; border: 1px solid #8a8178; background: #fff; }
+  footer { background: #1f1c19; color: #d9d3ca; padding: 3rem 1.25rem; min-height: 140px; }
+  footer a { color: #d9d3ca; }
+</style>
+</head>
+<body>
+<main>
+  <h1>面談のご予約</h1>
+  <p>ご予約は下のフォームで受け付けています。事務所は福岡県福岡市中央区天神1-2-3にあります。</p>
+  <h2>予約フォーム</h2>
+  <!-- 外部のフォームサービスの埋め込みを想定。テストでは外部に接続しないよう srcdoc で中身を置き換えている -->
+  <iframe title="面談の予約フォーム" data-src="https://docs.google.com/forms/d/e/EXAMPLE/viewform?embedded=true" srcdoc="<p>フォームを読み込んでいます</p>"></iframe>
+  <p>送信前に<a href="#privacy">プライバシーポリシー</a>をご確認ください。</p>
+</main>
+<footer><p>© 白樺会計事務所（架空）</p></footer>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "description": "jp-ui-audit.js の回帰テスト。mustDetect は必ず検出されるべき指摘ID、maxErrors は要修正（error）の上限、minTotal / maxTotal は総合スコアの範囲。",
+  "description": "jp-ui-audit.js の回帰テスト。mustDetect は必ず検出されるべき指摘ID、mustNotDetect は出てはいけない指摘ID、maxErrors は要修正（error）の上限、minTotal / maxTotal は総合スコアの範囲、coverage は軸ごとの測定範囲（measured / partial / unmeasured / none）。",
   "cases": [
     {
       "fixture": "fixtures/problems.html",
@@ -7,13 +7,47 @@
       "maxTotal": 75,
       "minTemplateSignals": 5,
       "mustDetect": [
-        "equal-grid-repeat", "icon-boxes", "dot-pill", "float-card",
-        "heading-line-height", "body-line-height", "tiny-ja", "negative-tracking", "measure-long", "no-ja-font",
-        "contrast", "img-alt", "zoom-disabled", "no-accessible-name", "focus-hidden", "text-spacing",
-        "centered-heads", "eyebrow-labels", "no-ink-surface", "fv-media-small", "thin-footer", "photo-radius", "gradient-text",
-        "filled-cta-fv", "tel-not-linked",
-        "no-label", "paste-blocked", "autocomplete", "input-border-contrast", "number-type-misuse", "split-input", "nonstandard-autocomplete", "autocomplete-off", "required-attr",
-        "no-privacy-link", "no-entity", "superlative-claims", "vague-link"
+        "equal-grid-repeat",
+        "icon-boxes",
+        "dot-pill",
+        "float-card",
+        "heading-line-height",
+        "body-line-height",
+        "tiny-ja",
+        "negative-tracking",
+        "measure-long",
+        "no-ja-font",
+        "contrast",
+        "img-alt",
+        "zoom-disabled",
+        "no-accessible-name",
+        "focus-hidden",
+        "text-spacing",
+        "centered-heads",
+        "eyebrow-labels",
+        "no-ink-surface",
+        "fv-media-small",
+        "thin-footer",
+        "photo-radius",
+        "gradient-text",
+        "filled-cta-fv",
+        "tel-not-linked",
+        "no-label",
+        "paste-blocked",
+        "autocomplete",
+        "input-border-contrast",
+        "number-type-misuse",
+        "split-input",
+        "nonstandard-autocomplete",
+        "autocomplete-off",
+        "required-attr",
+        "no-privacy-link",
+        "no-entity",
+        "superlative-claims",
+        "vague-link",
+        "punctuation-gap",
+        "palt-unsupported",
+        "placeholder-text"
       ]
     },
     {
@@ -21,7 +55,16 @@
       "width": 375,
       "mobile": true,
       "maxTotal": 75,
-      "mustDetect": ["orphan-heading", "target-24", "ios-zoom", "contrast", "no-label"]
+      "mustDetect": [
+        "orphan-heading",
+        "target-24",
+        "ios-zoom",
+        "contrast",
+        "no-label",
+        "table-hidden-columns",
+        "placeholder-text",
+        "no-privacy-link"
+      ]
     },
     {
       "fixture": "fixtures/clean.html",
@@ -29,7 +72,28 @@
       "minTotal": 90,
       "maxErrors": 0,
       "maxTemplateSignals": 0,
-      "mustNotDetect": ["no-ja-font", "contrast", "focus-hidden", "autocomplete", "no-label", "target-24", "equal-grid-repeat", "icon-boxes"]
+      "mustNotDetect": [
+        "no-ja-font",
+        "contrast",
+        "focus-hidden",
+        "autocomplete",
+        "no-label",
+        "target-24",
+        "equal-grid-repeat",
+        "icon-boxes",
+        "punctuation-gap",
+        "palt-unsupported",
+        "punctuation-tight",
+        "number-unit-split",
+        "early-break",
+        "stat-without-source",
+        "contrast-on-image",
+        "placeholder-text",
+        "no-privacy-link"
+      ],
+      "coverage": {
+        "forms": "measured"
+      }
     },
     {
       "fixture": "fixtures/clean.html",
@@ -37,7 +101,33 @@
       "mobile": true,
       "minTotal": 90,
       "maxErrors": 0,
-      "mustNotDetect": ["horizontal-overflow", "orphan-heading", "contrast", "target-24", "cls"]
+      "mustNotDetect": [
+        "horizontal-overflow",
+        "orphan-heading",
+        "contrast",
+        "target-24",
+        "cls",
+        "table-hidden-columns",
+        "table-clipped",
+        "number-unit-split",
+        "early-break",
+        "punctuation-gap",
+        "palt-unsupported"
+      ]
+    },
+    {
+      "fixture": "fixtures/embed-form.html",
+      "width": 1280,
+      "maxErrors": 0,
+      "mustDetect": [
+        "form-embed-unmeasured"
+      ],
+      "mustNotDetect": [
+        "no-privacy-link"
+      ],
+      "coverage": {
+        "forms": "unmeasured"
+      }
     }
   ]
 }

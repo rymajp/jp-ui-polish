@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>検証用: 問題を仕込んだページ</title>
+<!-- palt-unsupported の検出用。Google Fonts 配信の Zen Maru Gothic は palt を指定しても約物が全角のまま（読み込みにネットワークが要る） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&display=block&text=%E5%AE%89%E5%BF%83%E3%80%81%E4%B8%81%E5%AF%A7%E3%80%82%E3%81%AB%E5%AF%BE%E5%BF%9C%E3%81%97%E3%81%BE%E3%81%99%E5%9B%BD">
 <style>
   /* jp-ui-audit の検出テスト用。意図的に「直すべき状態」を集めている */
   * { box-sizing: border-box; }
@@ -34,6 +36,10 @@
   .footer { padding: 16px 0; background: #fff; font-size: 12px; border-top: 1px solid #eee; }
   input { border: 1px solid #eee; padding: 10px; font-size: 14px; }
   .icon-only { display: inline-block; width: 18px; height: 18px; background: #333; }
+  .maru { font-family: "Zen Maru Gothic", sans-serif; font-size: 32px; line-height: 1.4; font-feature-settings: "palt" 1; text-align: left; }
+  .hours-wrap { overflow-x: auto; }
+  .hours { width: 100%; min-width: 560px; border-collapse: collapse; }
+  .hours th, .hours td { padding: 12px 8px; border-bottom: 1px solid #ddd; text-align: center; }
 </style>
 </head>
 <body>
@@ -85,6 +91,13 @@
       <p class="tiny">注記: 小さすぎる注記の文字</p>
       <div class="clamp"><p>固定の高さで切っている説明文です。字間や行間を広げると下の行が見えなくなります。固定の高さで切っている説明文です。</p></div>
       <p>電話: 03-1234-5678</p>
+      <h3 class="maru">安心、丁寧に対応します。</h3>
+      <div class="hours-wrap">
+        <table class="hours">
+          <thead><tr><th>時間</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th>土</th><th>日・祝</th></tr></thead>
+          <tbody><tr><td>9:00〜18:00</td><td>○</td><td>○</td><td>○</td><td>休</td><td>○</td><td>○</td><td>休</td></tr></tbody>
+        </table>
+      </div>
       <span class="icon-only" role="button" tabindex="0"></span>
       <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3C/svg%3E" width="40" height="40">
     </div>
@@ -100,6 +113,7 @@
         <p><label for="tel">電話番号</label><br><input id="tel" name="tel" type="number"></p>
         <p><label for="zip1">郵便番号</label><br><input id="zip1" name="zip1" maxlength="3" size="3"> - <input id="zip2" name="zip2" maxlength="4" size="4" aria-label="郵便番号の後半"></p>
         <p><label for="msg">お問い合わせ内容</label><br><textarea id="msg" name="msg" onpaste="return false"></textarea></p>
+        <p>個人情報の取扱い：【要確認: 掲載ページ】</p>
         <button type="submit" class="btn">送信する</button>
       </form>
     </div>

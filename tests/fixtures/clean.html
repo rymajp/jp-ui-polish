@@ -19,6 +19,14 @@
   h1 { font-size: clamp(1.75rem, 1.1rem + 2.8vw, 3rem); line-height: 1.45; margin: 0 0 1.5rem; }
   h2 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); line-height: 1.5; margin: 0 0 1rem; }
   h3 { font-size: 1.25rem; line-height: 1.6; margin: 0 0 .5rem; }
+  /* 見出しの読点・句点を 0.62em にそろえる（palt の 0.5em＋0.12em）。静的な見出しだけに使う */
+  .jp-punct { letter-spacing: .12em; }
+  h1 mark { background: linear-gradient(transparent 62%, #f2d38a 62%); color: inherit; }
+  .fee-lead { font-size: 2.25rem; line-height: 1.3; font-weight: 600; color: var(--text-strong); margin: 0 0 1rem; font-variant-numeric: tabular-nums; }
+  .fee-lead small { font-size: .875rem; font-weight: 400; }
+  .flow { list-style: none; padding: 0; margin: 0; }
+  .flow li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+  .flow b { font-size: 2.625rem; line-height: 1; color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .container { max-width: 1200px; margin: 0 auto; padding-inline: clamp(1rem, .5rem + 3vw, 4rem); }
   .prose { max-width: 36em; }
   .section { padding-block: clamp(4rem, 2.5rem + 6vw, 9rem); }
@@ -70,7 +78,7 @@
   <section class="hero">
     <div class="hero__text">
       <p class="index-label">福岡市中央区の税理士事務所</p>
-      <h1>決算と申告を、<br>相談できる距離で。</h1>
+      <h1>決算と申告を<span class="jp-punct">、</span><br><mark>相談できる距離</mark>で<span class="jp-punct">。</span></h1>
       <p class="prose">開業から法人化、相続まで。担当税理士が最初の面談から申告まで同じ顔ぶれで対応します。</p>
       <a class="btn btn--primary" href="#contact">面談を予約する</a>
     </div>
@@ -92,7 +100,7 @@
     <div class="container split">
       <header><p class="index-label">01</p><h2>業務内容</h2></header>
       <ul class="hairline">
-        <li><h3>法人の顧問・決算申告</h3><p class="prose">月次の記帳確認から決算、法人税の申告までを担当します。</p></li>
+        <li><h3>法人の顧問<span class="jp-punct">、</span>決算申告</h3><p class="prose">月次の記帳確認から決算、法人税の申告までを担当します。</p></li>
         <li><h3>個人事業主の確定申告</h3><p class="prose">青色申告の帳簿づけから申告書の作成、提出まで対応します。</p></li>
         <li><h3>相続税の申告</h3><p class="prose">財産の評価と遺産分割の相談から、申告書の作成まで行います。</p></li>
       </ul>
@@ -102,10 +110,18 @@
   <section class="section section--sub" id="fee">
     <div class="container split">
       <header><p class="index-label">02</p><h2>料金の目安</h2></header>
+      <div>
+      <p class="fee-lead">5,500<small> 円（初回の面談、税込）</small></p>
       <table>
         <tr><th scope="row">法人顧問</th><td style="font-variant-numeric: tabular-nums">月額 33,000円（税込）から</td></tr>
         <tr><th scope="row">確定申告</th><td style="font-variant-numeric: tabular-nums">55,000円（税込）から</td></tr>
       </table>
+      <ol class="flow">
+        <li><b>01</b><p>お電話かフォームで面談を予約します。</p></li>
+        <li><b>02</b><p>担当税理士が現状を伺い、見積もりを出します。</p></li>
+        <li><b>03</b><p>内容に納得いただけたら契約します。</p></li>
+      </ol>
+      </div>
     </div>
   </section>
 

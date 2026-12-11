@@ -33,6 +33,11 @@ for (const c of expected.cases) {
   if (c.maxTotal !== undefined && r.total > c.maxTotal) problems.push(`総合${r.total}（上限${c.maxTotal}）`);
   if (c.minTemplateSignals !== undefined && r.templateSignals.count < c.minTemplateSignals) problems.push(`テンプレ兆候${r.templateSignals.count}（下限${c.minTemplateSignals}）`);
   if (c.maxTemplateSignals !== undefined && r.templateSignals.count > c.maxTemplateSignals) problems.push(`テンプレ兆候${r.templateSignals.count}（上限${c.maxTemplateSignals}）`);
+  for (const [axis, want] of Object.entries(c.coverage || {})) {
+    const sc = r.scores[axis];
+    if (!sc || sc.coverage !== want) problems.push(`${axis} の測定範囲が ${sc && sc.coverage}（期待 ${want}）`);
+    else if (want === 'unmeasured' && sc.score !== null) problems.push(`${axis} が測定不可なのに点が付いている（${sc.score}）`);
+  }
   if (problems.length) { failed++; console.log(`FAIL ${label}\n  - ${problems.join('\n  - ')}`); }
   else console.log(`PASS ${label}（総合 ${r.total}、指摘 ${r.findings.length}件）`);
 }

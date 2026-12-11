@@ -1,12 +1,13 @@
 # jp-ui-audit.js の回帰テスト
 
-`skills/jp-ui-polish/scripts/jp-ui-audit.js` の検出が崩れていないかを確かめるためのテスト。2つの固定ページ（フィクスチャ）をブラウザで計測し、結果を `expected.json` と照合する。
+`skills/jp-ui-polish/scripts/jp-ui-audit.js` の検出が崩れていないかを確かめるためのテスト。3つの固定ページ（フィクスチャ）をブラウザで計測し、結果を `expected.json` と照合する。
 
 | ファイル | 内容 |
 |---|---|
-| `fixtures/problems.html` | わざと問題を詰め込んだページ（テンプレ部品、英語基準の組版、コントラスト不足、拡大禁止、ラベルの無いフォーム、出典のない No.1 表示など） |
-| `fixtures/clean.html` | 基準を満たすように作ったページ（誤検出が出ないことの確認用） |
-| `expected.json` | ケースごとの期待値。`mustDetect`（必ず出る指摘）、`mustNotDetect`（出てはいけない指摘）、`maxErrors`、総合スコアの範囲、テンプレ兆候の数 |
+| `fixtures/problems.html` | わざと問題を詰め込んだページ（テンプレ部品、英語基準の組版、palt が効かない書体の見出し、横スクロールの枠で列が隠れる表、【要確認】の枠、コントラスト不足、拡大禁止、ラベルの無いフォーム、出典のない No.1 表示など） |
+| `fixtures/clean.html` | 基準を満たすように作ったページ（誤検出が出ないことの確認用。0.62em の約物、`<small>` の単位つきの大きな価格、01〜03 の通し番号、蛍光ペン風のマーカーを含む） |
+| `fixtures/embed-form.html` | フォームが埋め込み（iframe）だけのページ（フォーム軸が「測定不可」になり、点が付かないことの確認用。外部には接続しない） |
+| `expected.json` | ケースごとの期待値。`mustDetect`（必ず出る指摘）、`mustNotDetect`（出てはいけない指摘）、`maxErrors`、総合スコアの範囲、テンプレ兆候の数、`coverage`（軸ごとの測定範囲） |
 | `check-results.mjs` | 結果JSONと期待値を照合して PASS / FAIL を出す |
 
 ## 1. 結果JSONを作る
@@ -25,6 +26,11 @@
    | problems-375 | 同上 | 375 × 812（モバイル） |
    | clean-1280 | `http://localhost:8765/tests/fixtures/clean.html` | 1280 × 800 |
    | clean-375 | 同上 | 375 × 812（モバイル） |
+   | embed-form-1280 | `http://localhost:8765/tests/fixtures/embed-form.html` | 1280 × 800 |
+
+   `problems.html` は、palt が効かない書体の検出のために Google Fonts から Zen Maru Gothic の数文字分を読み込む。ネットワークにつながらない環境では代替フォント（palt が効く書体）で表示され、`palt-unsupported` が未検出になる。
+
+   ブラウザによっては、ページを読み込み直すたびに幅が既定に戻る（Orca の内蔵ブラウザなど）。その場合は読み込み後1秒以上待ってから幅を設定し、`innerWidth` を確かめてから評価する。
 
 3. ページの文脈で次を評価し、返ってきたオブジェクトを `<フィクスチャ名>-<幅>.json`（例: `problems-1280.json`）として1つのフォルダに保存する。
 
@@ -45,10 +51,11 @@ node tests/check-results.mjs <結果JSONを置いたフォルダ>
 ```
 
 ```text
-PASS fixtures/problems.html @1280px（総合 62、指摘 45件）
-PASS fixtures/problems.html @375px（総合 59、指摘 48件）
-PASS fixtures/clean.html @1280px（総合 99、指摘 1件）
-PASS fixtures/clean.html @375px（総合 98、指摘 4件）
+PASS fixtures/problems.html @1280px（総合 60、指摘 48件）
+PASS fixtures/problems.html @375px（総合 56、指摘 52件）
+PASS fixtures/clean.html @1280px（総合 100、指摘 0件）
+PASS fixtures/clean.html @375px（総合 99、指摘 3件）
+PASS fixtures/embed-form.html @1280px（総合 99、指摘 3件）
 ```
 
 結果JSONが無いケースは SKIP になる。1件でも FAIL があれば終了コードは 1。

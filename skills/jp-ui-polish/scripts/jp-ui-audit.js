@@ -1,5 +1,5 @@
 /*
- * jp-ui-audit.js — jp-ui-polish の実測監査スクリプト（MIT License）
+ * jp-ui-audit.js: jp-ui-polish の実測監査スクリプト（MIT License）
  *
  * レンダリング後の DOM と計算済みスタイルから、日本語Webページの品質指標を実測する。
  * 依存なし。ブラウザのページ内で評価すると Promise<結果オブジェクト> を返す。
@@ -26,6 +26,9 @@
   };
   const OPT = Object.assign({}, DEFAULTS, (typeof window !== 'undefined' && window.__JP_UI_AUDIT_OPTS) || {});
 
+  // Webフォントの読み込みを待つ（読み込み前の代替フォントで約物の幅を測らないため）
+  if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]);
+
   const VW = window.innerWidth;
   const VH = window.innerHeight;
   const DOC_W = document.documentElement.clientWidth;
@@ -43,6 +46,13 @@
   const LINE_HEAD_NG = /^[、。，．）」』】〕〉》！？・ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]/;
   const LINE_END_NG = /[（「『【〔〈《]$/;
   const UNIT_HEAD = /^(円|分|秒|時間|日|か月|ヶ月|ヵ月|月|年|%|％|社|件|名|人|回|倍|万|億|km|kg|cm|mm|m|g|歳|台|店|校|拠点|ページ)/;
+  // 公開前の差し替え待ちの文字（【要確認: …】【仮】［未定］[TBD] など）。「記載あり」とは数えない
+  const PLACEHOLDER_SRC = '[【［\\[]\\s*(?:要確認|確認中|要差し替え|差し替え予定|差替予定|未定|仮|ダミー|準備中|TBD|TODO|FIXME)(?=[】］\\]：:\\s、（(])[^】］\\]\\n]{0,80}[】］\\]]';
+  const RE_PLACEHOLDER = new RegExp(PLACEHOLDER_SRC, 'i');
+  const RE_PLACEHOLDER_G = new RegExp(PLACEHOLDER_SRC, 'gi');
+  // 2つの文字の矩形が同じ行にあるか。文字サイズが違っても（<small> の単位など）縦の重なりで判定する
+  const overlapRatio = (a, b) => (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / Math.max(1, Math.min(a.bottom - a.top, b.bottom - b.top));
+  const sameLine = (a, b) => overlapRatio(a, b) >= 0.5;
 
   // ---------------------------------------------------------------------------
   // 汎用
@@ -146,19 +156,30 @@
     return l > 0.5 ? (max - min) / (2 - max - min) : (max - min) / (max + min);
   }
 
-  /** 要素の背後の実効背景色。画像・グラデーションに当たったら image:true を返す */
+  /**
+   * 要素の背後の実効背景色。画像に当たったら image:true を返す。
+   * 色だけのグラデーション（蛍光ペン風のマーカーなど）は、色の停止点を背景の候補 stops として返す
+   * （線形補間の途中の色は停止点の間に収まるので、停止点ごとの比の最小値で判定できる）
+   */
   function effectiveBg(el) {
     const layers = [];
+    const gradStops = [];
     let image = false;
     for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
       const s = cs(cur);
       const bg = parseColor(s.backgroundColor);
       if (bg && bg.a > 0) layers.push(bg);
-      if (s.backgroundImage && s.backgroundImage !== 'none') { image = true; break; }
+      if (s.backgroundImage && s.backgroundImage !== 'none') {
+        const bi = s.backgroundImage;
+        const stops = /url\(|image-set|cross-fade|element\(|paint\(/i.test(bi) ? [] : (bi.match(/rgba?\([^)]*\)|transparent/gi) || []).map(parseColor).filter(Boolean);
+        if (!stops.length) { image = true; break; }
+        gradStops.push(...stops);
+      }
       if (bg && bg.a >= 0.999) break;
     }
     let c = { r: 255, g: 255, b: 255, a: 1 };
     for (let i = layers.length - 1; i >= 0; i--) c = blend(layers[i], c);
+    const stops = image || !gradStops.length ? null : [c, ...gradStops.map((g) => blend(g, c))];
     // 写真の上に絶対配置された文字（構図Cなど）は背景色だけでは判定できない
     if (!image) {
       for (let cur = el; cur && cur.nodeType === 1 && cur !== document.body; cur = cur.parentElement) {
@@ -168,7 +189,7 @@
         }
       }
     }
-    return { color: c, image };
+    return { color: c, image, stops: image ? null : stops };
   }
 
   // ---------------------------------------------------------------------------
@@ -245,12 +266,20 @@
     const bigNum = Array.from(el.querySelectorAll('*')).some((n) => /\d/.test(ownText(n)) && px(cs(n).fontSize) >= 40);
     const bigMedia = Array.from(el.querySelectorAll('img,video,canvas')).some((m) => { const mr = m.getBoundingClientRect(); return isVisible(m) && mr.width >= r.width * 0.4 && mr.height >= Math.min(280, VH * 0.3); });
     const mediaShare = media / Math.max(1, r.width * r.height);
+    // セクションの中の濃色の帯（見出しだけの濃色帯など）。セクションの面積の2割以上を占めれば見せる面として扱う
+    const inkBand = L < 0.12 ? 0 : Array.from(el.querySelectorAll('div,section,header,aside,figure,article')).reduce((a, d) => {
+      const dr = d.getBoundingClientRect();
+      if (dr.width < r.width * 0.6) return a;
+      const c = parseColor(cs(d).backgroundColor);
+      return c && c.a >= 0.9 && luminance(c) < 0.12 ? Math.max(a, (dr.width * dr.height) / Math.max(1, r.width * r.height)) : a;
+    }, 0);
     return {
       el, index: i, tag: el.tagName.toLowerCase(), selector: selectorOf(el),
       height: Math.round(r.height), bg: hex(bg.color), bgImage: bg.image, L,
       tone: bg.image || mediaShare > 0.5 ? 'image' : L < 0.12 ? 'ink' : 'light',
       footer: isFooter(el), header: isSiteHeader(el, i),
-      showy: bg.image || L < 0.12 || mediaShare > 0.2 || bigMedia || bigNum,
+      inkBand: round(inkBand, 2),
+      showy: bg.image || L < 0.12 || mediaShare > 0.2 || bigMedia || bigNum || inkBand >= 0.2,
     };
   });
   const bodySections = sectionInfo.filter((s) => !s.footer && !s.header);
@@ -573,27 +602,110 @@
   if (negTracking.length) add('typography', 'negative-tracking', 'warn', '日本語に負の字間（英語見出し向けの詰め）が残っている', negTracking.map((el) => ({ selector: selectorOf(el), text: trunc(fullText(el)), value: cs(el).letterSpacing })));
   if (paltLong.length) add('typography', 'palt-long-text', 'warn', '3行以上の文章に palt が掛かっている（長文は字間のリズムが崩れる）', paltLong);
 
-  // 読点・括弧の実幅を測る（palt が書体で効いていないケースも拾う）
-  const wideComma = [];
-  for (const el of jaText.filter((e) => isHeadingLike(e) && px(cs(e).fontSize) >= 20 && lineCount(e) <= 2)) {
-    const fs = px(cs(el).fontSize);
-    for (const n of el.childNodes) {
-      if (n.nodeType !== 3) continue;
+  // 見出しの約物（読点・句点・括弧）の実幅を、すべての見出しで1字ずつ測る。
+  // palt の指定の有無ではなく、表示された幅で判定する。目標は 0.62em（38px の見出しで約24px）、許容は 0.56〜0.75em。
+  // 文中の約物（同じ行で次の文字が続く。開き括弧は前の文字がある）だけを判定し、行末の約物は書体の検査（palt-unsupported）に回す。
+  const PUNCT_CLOSE = '、。，．」』）】〕〉》';
+  const PUNCT_OPEN = '「『（【〔〈《';
+  const PUNCT = { target: 0.62, min: 0.56, max: 0.75 };
+  function charBoxes(root) {
+    const out = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const rg = document.createRange();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const pe = n.parentElement;
+      if (!pe) continue;
+      const ps = cs(pe);
+      if (ps.display === 'none' || ps.visibility === 'hidden' || pe.getBoundingClientRect().width < 2) continue;
       const v = n.nodeValue;
-      for (let i = 0; i < v.length - 1; i++) {
-        if (!'、。」）'.includes(v[i])) continue;
-        const rg = document.createRange();
+      for (let i = 0; i < v.length; i++) {
+        if (/\s/.test(v[i])) continue;
         rg.setStart(n, i); rg.setEnd(n, i + 1);
-        const rect = rg.getBoundingClientRect();
-        rg.setStart(n, i + 1); rg.setEnd(n, i + 2);
-        const next = rg.getBoundingClientRect();
-        if (rect.width >= fs * 0.85 && Math.abs(next.top - rect.top) < fs * 0.5) { wideComma.push({ selector: selectorOf(el), text: trunc(fullText(el)), value: `「${v[i]}」の幅 ${round(rect.width / fs)}em` }); break; }
+        const r = rg.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        out.push({ ch: v[i], r, el: pe, fs: px(ps.fontSize) });
       }
     }
+    return out;
   }
+  const headRoots = [];
+  for (const el of visibleElements) if (/^H[1-4]$/.test(el.tagName) && RE_JA.test(fullText(el))) headRoots.push(el);
+  for (const el of jaText) if (!el.closest('h1,h2,h3,h4') && isHeadingLike(el) && !headRoots.some((h) => h.contains(el))) headRoots.push(el);
+  const wideComma = [], tightPunct = [], punctRows = [];
+  const punctFonts = new Map(); // 約物を描いている書体ごとの見出し
+  for (const el of headRoots) {
+    if (px(cs(el).fontSize) < 20) continue;
+    const boxes = charBoxes(el);
+    const marks = [];
+    let wide = null, tight = null;
+    boxes.forEach((b, k) => {
+      const close = PUNCT_CLOSE.includes(b.ch), open = PUNCT_OPEN.includes(b.ch);
+      if (!close && !open) return;
+      const s = cs(b.el);
+      const key = [s.fontFamily, s.fontWeight, s.fontStyle].join('|');
+      if (!punctFonts.has(key)) punctFonts.set(key, { family: s.fontFamily, weight: s.fontWeight, style: s.fontStyle, heads: new Set(), palt: false, wideMid: false });
+      const pf = punctFonts.get(key);
+      pf.heads.add(el);
+      if (/palt|halt/.test(s.fontFeatureSettings)) pf.palt = true;
+      const em = b.r.width / Math.max(1, b.fs);
+      const nb = close ? boxes[k + 1] : boxes[k - 1];
+      const nbPunct = nb && (PUNCT_CLOSE + PUNCT_OPEN).includes(nb.ch);
+      const mid = !!nb && sameLine(b.r, nb.r);
+      marks.push(`${b.ch}${round(em)}em${mid ? '' : '（行末・行頭）'}`);
+      if (!mid || nbPunct) return; // 行末の約物と、約物どうしの連続（ブラウザ側で詰める）は判定しない
+      if (em > PUNCT.max) { pf.wideMid = true; if (!wide) wide = `「${b.ch}」の幅 ${round(em)}em（目標 ${PUNCT.target}em）`; }
+      else if (em < PUNCT.min && !tight) tight = `「${b.ch}」の幅 ${round(em)}em（目標 ${PUNCT.target}em）`;
+    });
+    if (!marks.length) continue;
+    punctRows.push({ selector: selectorOf(el), text: trunc(fullText(el), 30), marks: marks.slice(0, 8).join(' ') });
+    if (wide) wideComma.push({ selector: selectorOf(el), text: trunc(fullText(el)), value: wide });
+    if (tight) tightPunct.push({ selector: selectorOf(el), text: trunc(fullText(el)), value: tight });
+  }
+  // 書体が palt で約物を詰められるかを、画面外の試し書きで確かめる（指定ではなく実測。Webフォントの配信版は palt が約物に効かないことがある）
+  const paltProbe = [];
+  if (punctFonts.size) {
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;white-space:nowrap;pointer-events:none';
+    const probes = [];
+    for (const pf of punctFonts.values()) {
+      for (const feat of ['normal', '"palt" 1']) {
+        const sp = document.createElement('span');
+        sp.style.cssText = 'font-size:100px;line-height:1;letter-spacing:0;text-spacing-trim:space-all;font-kerning:none';
+        sp.style.fontFamily = pf.family; sp.style.fontWeight = pf.weight; sp.style.fontStyle = pf.style; sp.style.fontFeatureSettings = feat;
+        sp.textContent = '国、国。国';
+        host.appendChild(sp);
+        probes.push({ pf, feat, sp });
+      }
+    }
+    document.body.appendChild(host);
+    void host.offsetWidth;
+    if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2000))]);
+    const rg = document.createRange();
+    const widthAt = (sp, i) => { const n = sp.firstChild; rg.setStart(n, i); rg.setEnd(n, i + 1); return rg.getBoundingClientRect().width / 100; };
+    for (const p of probes) p.em = Math.max(widthAt(p.sp, 1), widthAt(p.sp, 3));
+    host.remove();
+    for (const pf of punctFonts.values()) {
+      const normal = probes.find((p) => p.pf === pf && p.feat === 'normal').em;
+      const palt = probes.find((p) => p.pf === pf && p.feat !== 'normal').em;
+      pf.normalEm = round(normal); pf.paltEm = round(palt);
+      pf.unsupported = normal >= 0.8 && palt >= 0.8;
+      paltProbe.push({ font: pf.family.split(',').slice(0, 2).join(','), weight: pf.weight, normalEm: pf.normalEm, paltEm: pf.paltEm, paltWorks: !pf.unsupported, headings: pf.heads.size });
+    }
+  }
+  metrics.punctuation = { target: PUNCT.target, range: [PUNCT.min, PUNCT.max], headingsMeasured: punctRows.length, wide: wideComma.length, tight: tightPunct.length, rows: punctRows.slice(0, 12), fonts: paltProbe };
   metrics.wideCommaHeadings = wideComma.length;
-  if (wideComma.length) add('typography', 'punctuation-gap', 'warn', '見出しの読点・括弧が全角幅のまま（後ろに半角スペースのような空きが見える）', wideComma);
-  else if (noPaltHeads.length) add('typography', 'no-palt', 'info', '約物を含む見出しに palt が無い（実幅は許容範囲）', noPaltHeads);
+  const noPaltFonts = Array.from(punctFonts.values()).filter((pf) => pf.unsupported);
+  if (wideComma.length) add('typography', 'punctuation-gap', 'warn', `見出しの読点・括弧が全角幅のまま（後ろに半角スペースのような空きが見える。目標 ${PUNCT.target}em）`, wideComma);
+  if (noPaltFonts.length) {
+    const heads = Array.from(new Set(noPaltFonts.flatMap((pf) => Array.from(pf.heads))));
+    const serious = noPaltFonts.some((pf) => pf.wideMid || pf.palt);
+    add('typography', 'palt-unsupported', serious ? 'warn' : 'info',
+      `見出しの書体が palt で約物を詰められない（試し書きで palt の有無にかかわらず約物が全角のまま）。palt を足しても直らないので、約物だけ palt の効く書体に差し替えるか、約物を個別に詰める`,
+      heads.map((h) => ({ selector: selectorOf(h), text: trunc(fullText(h)), value: noPaltFonts.filter((pf) => pf.heads.has(h)).map((pf) => `${pf.family.split(',')[0].replace(/["']/g, '').trim()} ${pf.weight}: palt なし ${pf.normalEm}em / あり ${pf.paltEm}em`).join('、') })));
+  }
+  if (tightPunct.length) add('typography', 'punctuation-tight', 'info', `見出しの読点・括弧を詰めすぎている（${PUNCT.min}em 未満。目標 ${PUNCT.target}em。palt だけの 0.5em は詰めすぎに見えやすい）`, tightPunct);
+  if (!wideComma.length && !noPaltFonts.length && noPaltHeads.length) add('typography', 'no-palt', 'info', '約物を含む見出しに palt が無い（実幅は許容範囲）', noPaltHeads);
 
   // 文字サイズ
   const sizeHist = new Map();
@@ -626,6 +738,8 @@
     const ls = s.letterSpacing === 'normal' ? 0 : px(s.letterSpacing);
     const w = el.getBoundingClientRect().width - px(s.paddingLeft) - px(s.paddingRight);
     const cpl = w / (fs + ls);
+    // 1行分にも満たない短い文（<br> で区切った住所など）は、行長を体験しないので数えない
+    if (fullText(el).replace(/\s/g, '').length < cpl) continue;
     if (cpl > 40) measureLong.push({ selector: selectorOf(el), text: trunc(fullText(el)), value: Math.round(cpl) + '字/行' });
     if (IS_PC && cpl < 15) measureShort.push({ selector: selectorOf(el), text: trunc(fullText(el)), value: Math.round(cpl) + '字/行' });
   }
@@ -683,13 +797,19 @@
         rg.setStart(n, i); rg.setEnd(n, i + 1);
         const r = rg.getBoundingClientRect();
         if (r.width === 0 && r.height === 0) continue;
-        if (!cur || Math.abs(r.top - cur.top) > fs * 0.6) {
-          cur = { top: r.top, left: r.left, right: r.right, text: '', hard: false };
+        // 行の判定は縦の重なりで行う（上端の差だと、<small> で小さくした単位などを別の行と取り違える）。
+        // 重なりが中途半端なときは、左へ大きく戻ったかどうか（折り返し）も見る
+        const ov = cur ? overlapRatio(r, cur) : 0;
+        if (!cur || ov < 0.5 || (ov < 0.8 && r.left < cur.lastRight - fs * 1.5)) {
+          cur = { top: r.top, bottom: r.bottom, left: r.left, right: r.right, lastRight: r.right, text: '', hard: false };
           lines.push(cur);
         }
         cur.text += ch;
+        cur.top = Math.min(cur.top, r.top);
+        cur.bottom = Math.max(cur.bottom, r.bottom);
         cur.left = Math.min(cur.left, r.left);
         cur.right = Math.max(cur.right, r.right);
+        cur.lastRight = r.right;
       }
     }
     return lines;
@@ -701,6 +821,8 @@
     // flex / grid の子が複数あると、子の並びを「行」と誤認するので対象外（テキストだけの flex は残す）
     if (/flex|grid/.test(d) && el.children.length >= 1 && Array.from(el.children).some((c) => /flex|grid|block/.test(cs(c).display) || ownText(el))) return false;
     if (Array.from(el.querySelectorAll('*')).some((c) => /^(block|flex|grid|list-item|table)/.test(cs(c).display) && isVisible(c))) return false;
+    // inline-flex / inline-grid の子（ナビのリンク、ボタンの並び）は1つの塊として折り返すので、文字の行として扱わない
+    if (Array.from(el.querySelectorAll('*')).some((c) => /^inline-(flex|grid)$/.test(cs(c).display) && isVisible(c))) return false;
     const len = fullText(el).length;
     return len >= 6 && len <= 400;
   });
@@ -754,6 +876,42 @@
     add('linebreak', 'horizontal-overflow', 'error', `横スクロールが発生している（scrollWidth ${document.documentElement.scrollWidth}px > ${VW}px）`, culprits);
   }
 
+  // 表の一部が、横スクロールの枠（overflow-x: auto / scroll）や切り取りの枠（hidden / clip）の外にあって、最初の表示で見えていない。
+  // ページ全体の横はみ出しとは別に、枠の幅と表の幅の比で判定し、見えていない列を数える
+  const hiddenTables = [];
+  for (const t of visibleElements.filter((e) => e.tagName === 'TABLE' || e.getAttribute('role') === 'table')) {
+    for (let p = t.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const s = cs(p);
+      if (!/auto|scroll|hidden|clip/.test(s.overflowX)) continue;
+      const box = p.getBoundingClientRect();
+      const viewL = box.left + p.clientLeft, viewR = viewL + p.clientWidth;
+      const tr = t.getBoundingClientRect();
+      const outside = Math.max(0, tr.right - viewR) + Math.max(0, viewL - tr.left);
+      if (outside / Math.max(1, tr.width) < 0.05) break;
+      const rows = Array.from(t.rows || t.querySelectorAll('[role="row"]'));
+      const cellsOf = (row) => Array.from(row.cells || row.querySelectorAll('[role="cell"],[role="columnheader"],[role="rowheader"]'));
+      const widest = rows.reduce((a, row) => (cellsOf(row).length > cellsOf(a).length ? row : a), rows[0]);
+      const cells = widest ? cellsOf(widest) : [];
+      const head = rows.find((row) => cellsOf(row).length === cells.length) || widest;
+      const vis = cells.map((c, i) => { const r = c.getBoundingClientRect(); return { i, share: Math.max(0, Math.min(r.right, viewR) - Math.max(r.left, viewL)) / Math.max(1, r.width) }; });
+      const hidden = vis.filter((v) => v.share < 0.5); // 半分以上が枠の外の列は「見えない」
+      const partial = vis.filter((v) => v.share >= 0.5 && v.share < 0.98); // 端が切れている列
+      const nameOf = (i) => trunc(fullText(cellsOf(head)[i] || cells[i]), 8);
+      const names = hidden.map(({ i }) => nameOf(i)).filter(Boolean);
+      const scrollable = /auto|scroll/.test(s.overflowX);
+      hiddenTables.push({
+        el: t, scrollable, share: outside / tr.width, hiddenCols: hidden.length, cols: cells.length,
+        sample: { selector: selectorOf(t), text: trunc(fullText(t), 30), value: `表 ${Math.round(tr.width)}px / 表示枠 ${p.clientWidth}px、表の${Math.round((outside / tr.width) * 100)}%が枠の外。${cells.length}列中${hidden.length}列が見えない${names.length ? `（${names.join('、')}）` : ''}${partial.length ? `。${partial.length}列は途中で切れている（${partial.map(({ i }) => nameOf(i)).filter(Boolean).join('、')}）` : ''}${scrollable ? '' : '。スクロールもできない'}` },
+      });
+      break;
+    }
+  }
+  metrics.hiddenTables = hiddenTables.map((h) => ({ ...h.sample, share: round(h.share), hiddenCols: h.hiddenCols, cols: h.cols, scrollable: h.scrollable }));
+  const clippedTables = hiddenTables.filter((h) => !h.scrollable);
+  const scrollTables = hiddenTables.filter((h) => h.scrollable);
+  if (clippedTables.length) add('linebreak', 'table-clipped', 'error', `表の右側が枠で切り取られ、スクロールしても読めない（${VW}px）`, clippedTables.map((h) => h.sample));
+  if (scrollTables.length) add('linebreak', 'table-hidden-columns', 'warn', `表が横スクロールの枠に入り、右側の列が最初の表示で見えていない（${VW}px。休みの曜日などを見落とされる。縦に組み替えるか、画面幅に収める）`, scrollTables.map((h) => h.sample));
+
   // 兆候6
   if (tightHeadings.length || negTracking.length || wideComma.length || orphanHead.length) {
     tplSignals.push({ no: 6, name: '英語基準の日本語組版', detail: [tightHeadings.length && '見出しの行間', negTracking.length && '負の字間', wideComma.length && '読点のアキ', orphanHead.length && '孤立文字'].filter(Boolean).join('・') });
@@ -770,16 +928,20 @@
     const bg = effectiveBg(el);
     if (bg.image) { unknownContrast.push(el); continue; }
     const op = opacityChain(el);
-    const fgEff = blend({ ...fg, a: fg.a * op }, bg.color);
-    const ratio = contrast(fgEff, bg.color);
     const fs = px(s.fontSize);
     const large = fs >= 24 || (fs >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
     const need = large ? 3 : 4.5;
-    if (ratio < need) lowContrast.push({ selector: selectorOf(el), text: trunc(ownText(el)), value: `${round(ratio)}:1（必要 ${need}:1、${hex(fgEff)} / ${hex(bg.color)}）` });
+    // 色だけのグラデーションの上なら停止点ごとに比を測る。全部が基準を満たせば合格、全部が下回れば不足、
+    // 割れたら文字がどの色の上にあるか分からないので目視に回す
+    const checks = (bg.stops || [bg.color]).map((b) => { const f = blend({ ...fg, a: fg.a * op }, b); return { b, f, rt: contrast(f, b) }; });
+    const worst = checks.reduce((a, x) => (x.rt < a.rt ? x : a));
+    if (bg.stops && worst.rt < need && checks.some((x) => x.rt >= need)) { unknownContrast.push(el); continue; }
+    const ratio = worst.rt;
+    if (ratio < need) lowContrast.push({ selector: selectorOf(el), text: trunc(ownText(el)), value: `${round(ratio)}:1（必要 ${need}:1、${hex(worst.f)} / ${hex(worst.b)}${bg.stops ? '、グラデーションの色' : ''}）` });
   }
   metrics.contrast = { failing: lowContrast.length, onImage: unknownContrast.length };
   if (lowContrast.length) add('a11y', 'contrast', 'error', `文字のコントラスト不足が${lowContrast.length}件（WCAG 1.4.3）`, lowContrast);
-  if (unknownContrast.length) add('a11y', 'contrast-on-image', 'info', `写真・グラデーションの上の文字が${unknownContrast.length}件（自動判定できないため目視で確認）`, unknownContrast);
+  if (unknownContrast.length) add('a11y', 'contrast-on-image', 'info', `写真の上、または色によって基準を割るグラデーションの上の文字が${unknownContrast.length}件（自動判定できないため目視で確認）`, unknownContrast);
 
   const imgs = Array.from(document.images);
   const noAlt = imgs.filter((i) => !i.hasAttribute('alt') && isVisible(i));
@@ -900,7 +1062,9 @@
   if (!fvFilled.length && !filled.filter((el) => cs(el).position === 'fixed').length && sectionInfo.length > 2) add('interaction', 'no-cta-fv', 'warn', 'ファーストビューに主CTA（塗りボタン）が見つからない', []);
 
   const telText = /0\d{1,4}-\d{1,4}-\d{3,4}|0120-\d{2,3}-\d{3}/;
-  const telNodes = textElements.filter((el) => telText.test(ownText(el)) && !el.closest('a[href^="tel:"]'));
+  // 000-0000-0000 のような0だけの番号は架空・仮の番号として扱う（発信リンクにしないのが正しい）
+  const realTel = (t) => (t.match(/0\d{1,4}-\d{1,4}-\d{3,4}|0120-\d{2,3}-\d{3}/g) || []).some((m) => /[1-9]/.test(m));
+  const telNodes = textElements.filter((el) => realTel(ownText(el)) && !el.closest('a[href^="tel:"]'));
   if (telNodes.length && !document.querySelector('a[href^="tel:"]')) add('interaction', 'tel-not-linked', 'warn', '電話番号が tel: リンクになっていない（スマホで発信できない）', telNodes);
 
   const fixedEls = visibleElements.filter((el) => /fixed|sticky/.test(cs(el).position) && el.getBoundingClientRect().top <= 1);
@@ -911,7 +1075,26 @@
   // 7. フォーム（日本語フォーム）
   // ---------------------------------------------------------------------------
   const fields = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),select,textarea')).filter(isVisible);
-  metrics.forms = { fields: fields.length };
+  // 埋め込みフォーム（Googleフォーム、外部の予約・問い合わせフォームの iframe）は中を測れない
+  const FORM_EMBED_SRC = /docs\.google\.com\/forms|forms\.gle|forms\.office\.com|forms\.microsoft|typeform\.com|jotform|formrun|form-mailer|formzu|tayori\.com|hsforms|share\.hsforms|formstack|wufoo|cognitoforms|tally\.so|airtable\.com\/embed|calendly\.com|coubic|airrsv|[/_.-]forms?(?:[/_.?#-]|$)|contact|inquiry|toiawase|reserv|booking|entry/i;
+  const FORM_EMBED_TITLE = /フォーム|お問い?合わ?せ|問合せ|予約|申し?込|応募|アンケート|エントリー|\bform\b|contact|booking|reserv/i;
+  const formEmbeds = Array.from(document.querySelectorAll('iframe')).filter((f) => {
+    if (!isVisible(f)) return false;
+    const r = f.getBoundingClientRect();
+    if (r.width < 200 || r.height < 150) return false;
+    return FORM_EMBED_SRC.test(f.getAttribute('src') || f.getAttribute('data-src') || '') || FORM_EMBED_TITLE.test(f.getAttribute('title') || '');
+  });
+  const embedHost = (f) => { try { return new URL(f.getAttribute('src') || f.getAttribute('data-src') || '', location.href).hostname || '（src なし）'; } catch (e) { return '（src 不明）'; } };
+  const hasForm = fields.length > 0 || formEmbeds.length > 0;
+  const formCoverage = fields.length && formEmbeds.length ? 'partial' : fields.length ? 'measured' : formEmbeds.length ? 'unmeasured' : 'none';
+  metrics.forms = { fields: fields.length, embeds: formEmbeds.map(embedHost), coverage: formCoverage };
+  if (formEmbeds.length) {
+    add('forms', 'form-embed-unmeasured', 'info',
+      formCoverage === 'unmeasured'
+        ? `埋め込みフォーム（iframe）が${formEmbeds.length}個あり、中の入力欄を測れない。フォーム軸は「測定不可」とし、総合スコアから外す（ラベル・自動入力・入力の種類・エラー表示は実機で確かめる）`
+        : `埋め込みフォーム（iframe）が${formEmbeds.length}個あり、中の入力欄は測れない。フォーム軸はページ内の入力欄だけで採点した（埋め込みの分は実機で確かめる）`,
+      formEmbeds.map((f) => ({ selector: selectorOf(f), text: f.getAttribute('title') || '', value: embedHost(f) })));
+  }
   if (fields.length) {
     const labelText = (el) => [accName(el), el.name, el.id, el.placeholder].join(' ');
     const unlabeled = fields.filter((el) => !(el.labels && el.labels.length) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby'));
@@ -968,27 +1151,58 @@
     }
     const tooMany = document.querySelectorAll('form').length && fields.length > 12;
     if (tooMany) add('forms', 'field-count', 'info', `入力欄が${fields.length}個（問い合わせフォームとしては多い。削れる項目をレポートで提案）`, []);
-    if (!/プライバシー|個人情報/.test(bodyText)) add('trust', 'no-privacy-link', 'warn', 'フォームがあるのにプライバシーポリシー・個人情報の扱いへの言及が見つからない', []);
   }
 
   // ---------------------------------------------------------------------------
   // 8. 信頼・表示（存在確認のみ。法令の適否は判断しない）
   // ---------------------------------------------------------------------------
+  // 差し替え待ちの文字（【要確認】など）は「記載あり」と数えない。取り除いた文で存在を確かめる
+  const placeholderEls = textElements.filter((el) => RE_PLACEHOLDER.test(fullText(el)))
+    .filter((el, _, arr) => !arr.some((o) => o !== el && el.contains(o)));
+  const trustText = bodyText.replace(RE_PLACEHOLDER_G, ' ');
+  const blockOf = (el) => { for (let cur = el; cur && cur !== document.body; cur = cur.parentElement) if (!/^inline/.test(cs(cur).display)) return cur; return el; };
+  const PRIVACY_RE = /プライバシー・?ポリシー|個人情報保護方針|個人情報の取り?扱い?|個人情報の取扱|個人情報保護|個人情報の利用目的|個人情報について/;
+  const privacyLinks = Array.from(document.querySelectorAll('a[href]')).filter((a) => {
+    const href = a.getAttribute('href') || '';
+    if (!href || href === '#' || /^javascript:/i.test(href)) return false;
+    const t = fullText(a) + ' ' + (a.getAttribute('aria-label') || '');
+    return !RE_PLACEHOLDER.test(t) && (PRIVACY_RE.test(t) || /privacy|kojin|personal[-_]?info/i.test(href));
+  });
+  const privacyTexts = textElements.filter((el) => PRIVACY_RE.test(fullText(el)) && !RE_PLACEHOLDER.test(fullText(blockOf(el))));
   const trustChecks = {
-    company: /会社概要|運営会社|事業者情報|法人概要|事務所概要|医院概要|クリニック概要|店舗情報/.test(bodyText),
-    address: /(東京都|北海道|(?:京都|大阪)府|.{2,3}県).{1,10}[市区町村郡]/.test(bodyText),
-    tel: telText.test(bodyText),
-    privacy: /プライバシーポリシー|個人情報保護方針|個人情報の取り扱い/.test(bodyText),
-    tokushoho: /特定商取引法/.test(bodyText),
-    taxIncluded: /税込|消費税込|税抜|税別/.test(bodyText),
+    company: /会社概要|運営会社|事業者情報|法人概要|事務所概要|医院概要|クリニック概要|店舗情報/.test(trustText),
+    address: /(東京都|北海道|(?:京都|大阪)府|.{2,3}県).{1,10}[市区町村郡]/.test(trustText),
+    tel: realTel(trustText),
+    privacy: privacyLinks.length > 0 || privacyTexts.length > 0,
+    tokushoho: /特定商取引法/.test(trustText),
+    taxIncluded: /税込|消費税込|税抜|税別/.test(trustText),
+    placeholders: placeholderEls.length,
   };
   metrics.trust = trustChecks;
+  if (placeholderEls.length) add('trust', 'placeholder-text', 'warn', `差し替え待ちの文字（【要確認】など）が${placeholderEls.length}か所に残っている。記載ありとは数えない（公開前に実際の内容へ差し替える）`, placeholderEls.map((el) => ({ selector: selectorOf(el), text: trunc(fullText(el), 50) })));
+  if (hasForm && !trustChecks.privacy) add('trust', 'no-privacy-link', 'warn', `フォームがあるのにプライバシーポリシー・個人情報の扱いへの記載やリンクが見つからない${placeholderEls.some((el) => PRIVACY_RE.test(fullText(el))) ? '（差し替え待ちの枠だけがある）' : ''}`, []);
   if (!trustChecks.company && !trustChecks.address) add('trust', 'no-entity', 'warn', '運営者の実在を示す情報（会社概要・所在地）が見つからない', []);
   if (pageType === 'ec' && !trustChecks.tokushoho) add('trust', 'tokushoho', 'warn', '通販らしいページに「特定商取引法に基づく表記」が見つからない（要確認）', []);
-  if (/\d[\d,]*\s*円/.test(bodyText) && !trustChecks.taxIncluded) add('trust', 'tax-display', 'info', '価格表示に税込・税抜の明示が見つからない（消費者向けは総額表示の確認）', []);
+  if (/\d[\d,]*\s*円/.test(trustText) && !trustChecks.taxIncluded) add('trust', 'tax-display', 'info', '価格表示に税込・税抜の明示が見つからない（消費者向けは総額表示の確認）', []);
   const claims = bodyText.match(/(No\.?\s?1|ナンバーワン|第1位|業界(初|最安|最大|唯一)|満足度\s*\d{2,3}\s*[%％])/g);
   if (claims) add('trust', 'superlative-claims', 'info', `No.1・満足度などの強調表示が${claims.length}件（根拠・調査概要の表示を確認）`, [], { value: Array.from(new Set(claims)).slice(0, 5) });
-  const statSections = sectionInfo.filter((sct) => Array.from(sct.el.querySelectorAll('*')).some((n) => /\d/.test(ownText(n)) && px(cs(n).fontSize) >= 32 && !n.closest('table,[class*="price"],[class*="plan"]')));
+  // 大きな数字のうち、通し番号（01・02・03、STEP 1、1・2・3 の連番）と時刻は実績数値として扱わない
+  const isStatNumber = (n, group) => {
+    const t = ownText(n).replace(/\s/g, '');
+    if (/^(?:no\.?|#|step|point|case|vol\.?|part|第|その)?0\d[.．:：)）]?$/i.test(t)) return false;
+    if (/^(?:no\.?|#|step|point|case|vol\.?|part)\d{1,2}$/i.test(t)) return false;
+    if (/^\d{1,2}:\d{2}/.test(t)) return false;
+    if (/^[¥￥]?[\d,.]+(?:万|千)?円/.test(fullText(n).replace(/\s/g, '')) || /^[¥￥]/.test(t)) return false; // 価格
+    if (/^\d{1,2}[.．)）]?$/.test(t)) {
+      const ints = group.map((g) => ownText(g).replace(/\s/g, '')).filter((x) => /^\d{1,2}[.．)）]?$/.test(x)).map((x) => parseInt(x, 10)).sort((a, b) => a - b);
+      if (ints.length >= 2 && ints[0] <= 1 && ints.every((v, i) => v === ints[0] + i)) return false;
+    }
+    return true;
+  };
+  const statSections = sectionInfo.filter((sct) => {
+    const big = Array.from(sct.el.querySelectorAll('*')).filter((n) => /\d/.test(ownText(n)) && px(cs(n).fontSize) >= 32 && !n.closest('table,[class*="price"],[class*="plan"]'));
+    return big.some((n) => isStatNumber(n, big));
+  });
   const unsourced = statSections.filter((sct) => !/※|出典|調査|時点|集計|現在|実績\s*（|\d{4}年\d{1,2}月/.test(sct.el.innerText));
   if (unsourced.length) add('trust', 'stat-without-source', 'info', `大きく見せた実績数値の近くに、集計時点・調査主体などの注記が無い（${unsourced.length}か所）`, unsourced.map((x) => x.el));
   const thirdParty = Array.from(document.scripts).map((sc) => { try { return new URL(sc.src).hostname; } catch (e) { return ''; } }).filter((h) => h && h !== location.hostname);
@@ -1005,7 +1219,11 @@
   const kb = (b) => Math.round(b / 1024);
   const fontBytes = fontRes.reduce((a, r) => a + (r.transferSize || r.encodedBodySize || 0), 0);
   const imgBytes = res.filter((r) => r.initiatorType === 'img' || /\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(r.name)).reduce((a, r) => a + (r.transferSize || r.encodedBodySize || 0), 0);
-  metrics.performance = { fontFiles: fontRes.length, fontKB: kb(fontBytes), imageKB: kb(imgBytes) };
+  // Webフォントを使っているのに転送の記録が1件も無いときは、0KB ではなく「測定不可」にする（キャッシュや記録の上限で抜けることがある）
+  const webFontsLoaded = document.fonts ? Array.from(document.fonts).filter((f) => f.status === 'loaded').length : 0;
+  const fontBytesUnknown = webFontsLoaded > 0 && fontRes.length === 0;
+  metrics.performance = { fontFiles: fontRes.length, fontKB: fontBytesUnknown ? null : kb(fontBytes), imageKB: kb(imgBytes), webFontFacesLoaded: webFontsLoaded };
+  if (fontBytesUnknown) add('performance', 'font-bytes-unmeasured', 'info', `Webフォントを${webFontsLoaded}ファイル読み込んでいるのに、転送の記録（Resource Timing）が取れない。フォントの転送量は測定不可（キャッシュを無効にして読み込み直してから測り直すか、開発者ツールのネットワークで確かめる）`, []);
   if (fontBytes > 1.5 * 1024 * 1024) add('performance', 'font-weight', 'warn', `Webフォントの転送量が${kb(fontBytes)}KB（日本語フォントはサブセット・unicode-range 分割で絞る）`, []);
   const fullJaFont = fontRes.filter((r) => (r.encodedBodySize || 0) > 800 * 1024);
   if (fullJaFont.length) add('performance', 'unsubset-font', 'warn', '800KB超のフォントファイルを丸ごと読み込んでいる（サブセット化していない日本語フォントの可能性）', fullJaFont.map((r) => ({ selector: r.name.split('/').pop(), text: kb(r.encodedBodySize) + 'KB' })));
@@ -1076,26 +1294,40 @@
   // 採点（自動計測できた範囲のスコア。目視の判断は含まない）
   // ---------------------------------------------------------------------------
   const PENALTY = { error: [12, 3, 24], warn: [5, 1, 10], info: [0, 0, 0] }; // [基本, 追加1件ごと, 上限]
+  // 測れた範囲: measured（全部測れた）/ partial（一部だけ測れた。測れた分で採点）/ unmeasured（測定不可。点を付けず総合から外す）/ none（対象なし）
+  // 測れない部分を満点にも0点にもしない。満点にすると確かめていない所を合格と言うことになり、0点にすると埋め込みを使うだけで点が下がる
+  const COVERAGE = {
+    forms: { coverage: formCoverage, note: formCoverage === 'unmeasured' ? `埋め込みフォーム${formEmbeds.length}件の中は測れない` : formCoverage === 'partial' ? `埋め込みフォーム${formEmbeds.length}件は測定不可` : formCoverage === 'none' ? '入力欄なし' : '' },
+    performance: { coverage: fontBytesUnknown ? 'partial' : 'measured', note: fontBytesUnknown ? 'フォントの転送量は測定不可' : '' },
+  };
   const scores = {};
   for (const axis of Object.keys(AXES)) {
     const fs = findings.filter((f) => f.axis === axis);
+    const cov = COVERAGE[axis] || { coverage: 'measured', note: '' };
     let s = 100;
     for (const f of fs) { const [base, per, cap] = PENALTY[f.severity]; s -= Math.min(cap, base + per * Math.max(0, Math.min(f.count, 6) - 1)); }
     s = Math.max(0, s);
-    scores[axis] = { label: AXES[axis], score: s, grade: s >= 90 ? 'A' : s >= 75 ? 'B' : s >= 60 ? 'C' : s >= 40 ? 'D' : 'E', errors: fs.filter((f) => f.severity === 'error').length, warns: fs.filter((f) => f.severity === 'warn').length };
+    const scored = cov.coverage === 'measured' || cov.coverage === 'partial';
+    scores[axis] = {
+      label: AXES[axis], score: scored ? s : null, grade: scored ? (s >= 90 ? 'A' : s >= 75 ? 'B' : s >= 60 ? 'C' : s >= 40 ? 'D' : 'E') : '-',
+      coverage: cov.coverage, note: cov.note,
+      errors: fs.filter((f) => f.severity === 'error').length, warns: fs.filter((f) => f.severity === 'warn').length,
+    };
   }
-  const WEIGHT = { structure: 1.2, color: 1, components: 1, typography: 1.2, linebreak: 1, a11y: 1.2, interaction: 1, forms: fields.length ? 0.8 : 0, trust: 0.6, performance: 0.6 };
+  const WEIGHT = { structure: 1.2, color: 1, components: 1, typography: 1.2, linebreak: 1, a11y: 1.2, interaction: 1, forms: scores.forms.score === null ? 0 : 0.8, trust: 0.6, performance: 0.6 };
   const wsum = Object.values(WEIGHT).reduce((a, b) => a + b, 0);
-  const total = Math.round(Object.keys(AXES).reduce((a, k) => a + scores[k].score * WEIGHT[k], 0) / wsum);
+  const total = Math.round(Object.keys(AXES).reduce((a, k) => a + (scores[k].score || 0) * WEIGHT[k], 0) / wsum);
+  const coverageNotes = Object.keys(AXES).filter((k) => scores[k].coverage === 'unmeasured' || scores[k].coverage === 'partial').map((k) => `${AXES[k]}: ${scores[k].coverage === 'unmeasured' ? '測定不可' : '一部のみ測定'}（${scores[k].note}）`);
 
   const result = {
     tool: 'jp-ui-audit',
-    version: '1.1.0', // リリースのタグ（v1.1.0）と CHANGELOG.md の版と同じ番号にする
+    version: '2.0.0', // リリースのタグ（v2.0.0）と CHANGELOG.md の版と同じ番号にする
     url: location.href,
     viewport: { width: VW, height: VH, dpr: window.devicePixelRatio || 1, mode: IS_SP ? 'sp' : IS_PC ? 'pc' : 'tablet' },
     pageType,
     total,
     scores,
+    coverage: coverageNotes,
     templateSignals: { count: tplSignals.length, of: 6, items: tplSignals.sort((a, b) => a.no - b.no) },
     wireframeSignals: { count: wfSignals.length, of: 7, items: wfSignals },
     findings: findings.sort((a, b) => ({ error: 0, warn: 1, info: 2 }[a.severity] - { error: 0, warn: 1, info: 2 }[b.severity])),
@@ -1106,18 +1338,24 @@
   if (OPT.format !== 'json') {
     const mark = { error: '要修正', warn: '注意', info: '参考' };
     const lines = [];
-    lines.push(`## jp-ui-audit（${VW}px / ${result.viewport.mode}）— 総合 ${total}`);
+    lines.push(`## jp-ui-audit ${result.version}（${VW}px / ${result.viewport.mode}）：総合 ${total}`);
     lines.push('');
     lines.push('| 軸 | スコア | 要修正 | 注意 |');
     lines.push('|---|---|---|---|');
-    for (const k of Object.keys(AXES)) if (WEIGHT[k] > 0) lines.push(`| ${AXES[k]} | ${scores[k].score}（${scores[k].grade}） | ${scores[k].errors} | ${scores[k].warns} |`);
+    for (const k of Object.keys(AXES)) {
+      const sc = scores[k];
+      if (sc.coverage === 'none') continue;
+      const cell = sc.score === null ? `測定不可（${sc.note}）` : `${sc.score}（${sc.grade}）${sc.coverage === 'partial' ? `、一部のみ測定（${sc.note}）` : ''}`;
+      lines.push(`| ${AXES[k]} | ${cell} | ${sc.errors} | ${sc.warns} |`);
+    }
     lines.push('');
+    if (coverageNotes.length) { lines.push(`- 測れなかった範囲（その部分は総合スコアに含まない）: ${coverageNotes.join(' / ')}`); lines.push(''); }
     lines.push(`- モダン系テンプレの兆候（自動判定分）: ${tplSignals.length}/6 ${tplSignals.map((s) => `#${s.no} ${s.name}`).join('、')}`);
     lines.push(`- ワイヤーフレーム化の兆候（自動判定分）: ${wfSignals.length}/7 ${wfSignals.map((s) => `#${s.no} ${s.name}`).join('、')}`);
     lines.push('');
     for (const f of result.findings) {
       lines.push(`- [${mark[f.severity]}] ${AXES[f.axis]} / ${f.id}: ${f.message}${f.value ? '（' + [].concat(f.value).slice(0, 4).join(' / ') + '）' : ''}`);
-      for (const s of f.samples) lines.push(`  - \`${s.selector}\` ${s.text || ''}${s.value ? ' — ' + s.value : ''}`);
+      for (const s of f.samples) lines.push(`  - \`${s.selector}\` ${s.text || ''}${s.value ? '：' + s.value : ''}`);
     }
     result.markdown = lines.join('\n');
   }
